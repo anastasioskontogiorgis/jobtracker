@@ -1,0 +1,4 @@
+# serve.py and the app need nothing at all -- Python standard library only.
+# sweep.py needs a real browser, because most of the boards either block a
+# plain HTTP client or render their listings client-side.
+playwright>=1.44

@@ -1,0 +1,1467 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Job Search Pipeline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one working column. Tab bar switches between the pipeline table, the channel list and the pattern summary. */
+:root {
+  --bg: #f4f6f5; --surface: #ffffff; --ink: #18221f; --muted: #5d6b67; --line: #d9e0dd;
+  --accent: #1f5f8b; --accent-ink: #ffffff; --soft: #e8eef2;
+  --s-lead: #4a4a8a;      --s-lead-bg: #e6e6f3;
+  --s-applied: #1f5f8b;   --s-applied-bg: #e3edf5;
+  --s-interview: #8a5a00; --s-interview-bg: #fbefd6;
+  --s-offer: #1d6b3a;     --s-offer-bg: #dff1e5;
+  --s-closed: #6b6f6e;    --s-closed-bg: #eceeed;
+  --s-rejected: #a2322c;  --s-rejected-bg: #f8e3e1;
+  --f-body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121816; --surface: #1a2220; --ink: #e6ecea; --muted: #9aa8a4; --line: #2c3633;
+  --accent: #6fa8d6; --accent-ink: #0d1418; --soft: #1f2a30;
+  --s-lead: #a9a9e0; --s-lead-bg: #262640;
+  --s-applied: #8cc0e8; --s-applied-bg: #1c2c38;
+  --s-interview: #e9bf6a; --s-interview-bg: #352a14;
+  --s-offer: #7fd29c; --s-offer-bg: #17301f;
+  --s-closed: #a4aaa8; --s-closed-bg: #262d2b;
+  --s-rejected: #ee8f88; --s-rejected-bg: #3a1e1c;
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #121816; --surface: #1a2220; --ink: #e6ecea; --muted: #9aa8a4; --line: #2c3633;
+  --accent: #6fa8d6; --accent-ink: #0d1418; --soft: #1f2a30;
+  --s-lead: #a9a9e0; --s-lead-bg: #262640;
+  --s-applied: #8cc0e8; --s-applied-bg: #1c2c38;
+  --s-interview: #e9bf6a; --s-interview-bg: #352a14;
+  --s-offer: #7fd29c; --s-offer-bg: #17301f;
+  --s-closed: #a4aaa8; --s-closed-bg: #262d2b;
+  --s-rejected: #ee8f88; --s-rejected-bg: #3a1e1c;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--f-body); }
+.wrap { max-width: 1100px; margin: 0 auto; padding-block: 26px 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 18px; }
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+h1 { margin: 0; font-size: 1.55rem; font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; }
+.sub { margin: 2px 0 0; color: var(--muted); font-size: 0.92rem; }
+h2 { margin: 0 0 2px; font-size: 1.05rem; font-weight: 600; }
+button, select, input, textarea { font: inherit; color: inherit; }
+.btn { border: 1px solid var(--line); background: var(--surface); padding: 7px 14px; border-radius: 6px; cursor: pointer; }
+a.btn { color: inherit; text-decoration: none; display: inline-block; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.btn.danger { color: var(--s-rejected); }
+.btn:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, tr:focus-visible, .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.tab { background: none; border: none; border-bottom: 2px solid transparent; padding: 8px 14px; cursor: pointer; color: var(--muted); font-weight: 500; margin-bottom: -1px; }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+.strip { display: flex; flex-wrap: wrap; gap: 8px; }
+.count { display: flex; align-items: baseline; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); cursor: pointer; }
+.count[aria-pressed="true"] { border-color: var(--accent); background: var(--soft); }
+.count b { font-family: var(--f-mono); font-weight: 500; font-variant-numeric: tabular-nums; }
+.count span { color: var(--muted); font-size: 0.88rem; }
+.filters { display: flex; flex-wrap: wrap; gap: 10px; }
+.filters input, .filters select { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; }
+.filters input { flex: 1 1 220px; min-width: 0; }
+.tablebox { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; min-width: 680px; }
+th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tbody tr.row { cursor: pointer; }
+tbody tr.row:hover, tbody tr.row.open { background: var(--soft); }
+.mono { font-family: var(--f-mono); font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.age { color: var(--muted); font-size: 0.8rem; }
+.wrap > * { min-width: 0; }
+.tabs { overflow-x: auto; scrollbar-width: none; }
+.tab { white-space: nowrap; flex: 0 0 auto; }
+#rvFlash:empty { display: none; }
+/* ---- Review tab ---- */
+.runbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.runbar .meta { color: var(--muted); font-size: 0.9rem; }
+.runlog { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; font: 0.78rem/1.45 var(--f-mono); white-space: pre-wrap; max-height: 220px; overflow: auto; margin-top: 12px; }
+.cand { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.cand + .cand { margin-top: 8px; }
+.cand.cur { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.cand-head { display: grid; grid-template-columns: auto 52px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 14px; cursor: pointer; }
+.cand-head:hover { background: var(--soft); border-radius: 8px; }
+.score { font: 600 0.95rem var(--f-mono); text-align: center; padding: 5px 0; border-radius: 6px; font-variant-numeric: tabular-nums; }
+.score.hi { color: var(--s-offer); background: var(--s-offer-bg); }
+.score.mid { color: var(--s-interview); background: var(--s-interview-bg); }
+.score.lo { color: var(--s-closed); background: var(--s-closed-bg); }
+.cand-title { font-weight: 600; overflow-wrap: anywhere; }
+.cand-sub { color: var(--muted); font-size: 0.88rem; overflow-wrap: anywhere; }
+.tags { display: flex; flex-wrap: wrap; gap: 5px; justify-content: flex-end; max-width: 260px; }
+.tag { font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--soft); color: var(--muted); white-space: nowrap; }
+.tag.new { color: var(--s-applied); background: var(--s-applied-bg); }
+.tag.warn { color: var(--s-interview); background: var(--s-interview-bg); }
+.tag.good { color: var(--s-offer); background: var(--s-offer-bg); }
+.cand-body { border-top: 1px solid var(--line); padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 18px; }
+@media (max-width: 760px) { .cand-body { grid-template-columns: minmax(0, 1fr); } .cand-head { grid-template-columns: auto 46px minmax(0, 1fr); } .tags { grid-column: 3; justify-content: flex-start; max-width: none; } }
+.parts { display: grid; gap: 5px; margin: 0 0 12px; }
+.part { display: grid; grid-template-columns: 82px minmax(0, 1fr) 46px; gap: 8px; align-items: center; font-size: 0.82rem; }
+.part .bar { height: 8px; }
+.part b { font: 500 0.78rem var(--f-mono); text-align: right; color: var(--muted); }
+.part.neg .bar i { background: var(--s-rejected); }
+.why { margin: 0 0 12px; padding-left: 18px; font-size: 0.88rem; }
+.why li { margin: 2px 0; }
+.kbd { font: 0.75rem var(--f-mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--surface); }
+.hint { color: var(--muted); font-size: 0.82rem; }
+details.fold { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; }
+details.fold > summary { cursor: pointer; font-weight: 600; }
+.droptable { width: 100%; min-width: 0; font-size: 0.86rem; margin-top: 10px; }
+.droptable td { padding: 6px 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.droptable td.stage { white-space: nowrap; color: var(--muted); }
+.btn.small { padding: 3px 9px; font-size: 0.8rem; }
+/* ---- Sweeps tab ---- */
+.funnel { display: grid; gap: 10px; margin-top: 12px; }
+.frow { display: grid; grid-template-columns: minmax(90px, 150px) minmax(0, 1fr) 150px; gap: 12px; align-items: center; font-size: 0.88rem; }
+@media (max-width: 680px) { .frow { grid-template-columns: minmax(0, 1fr); gap: 3px; } }
+.stack-bar { display: flex; height: 14px; border-radius: 4px; overflow: hidden; background: var(--soft); gap: 2px; }
+.stack-bar i { display: block; height: 100%; min-width: 2px; }
+.seg-kept { background: #2a9d5c; } .seg-role { background: #9aa5a1; } .seg-seniority { background: #c9973a; }
+.seg-location { background: #5b8fc7; } .seg-language { background: #a06cc4; } .seg-pipeline { background: #6b7a76; }
+.seg-duplicate { background: #c3cbc8; } .seg-dismissed { background: #c0605a; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.8rem; color: var(--muted); margin-top: 10px; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; background: var(--c); }
+.fnum { font: 0.8rem var(--f-mono); color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.statgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+.stat b { display: block; font: 600 1.4rem var(--f-mono); font-variant-numeric: tabular-nums; }
+.stat span { color: var(--muted); font-size: 0.82rem; }
+.hist { display: flex; align-items: flex-end; gap: 6px; height: 90px; margin-top: 12px; }
+.hist div { flex: 1 1 0; min-width: 6px; max-width: 34px; background: var(--accent); border-radius: 3px 3px 0 0; position: relative; }
+.hist div.q { opacity: 0.55; }
+/* ---- Review: selection, staleness, hover summary ---- */
+.cand-head { grid-template-columns: auto auto 46px minmax(0, 1fr) auto; }
+.cand.sel { background: var(--soft); }
+.pick { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; margin: 0; }
+.risk { font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; cursor: help; }
+.risk.low { color: var(--s-offer); background: var(--s-offer-bg); }
+.risk.medium { color: var(--s-interview); background: var(--s-interview-bg); }
+.risk.high, .risk.closed { color: var(--s-rejected); background: var(--s-rejected-bg); }
+.risk.none { color: var(--muted); background: var(--soft); }
+.src { font-size: 0.8rem; font-weight: 600; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.src:hover { text-decoration: underline; }
+.src.good { color: var(--s-offer); } .src.warn { color: var(--s-interview); }
+.bulk { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; border: 1px dashed var(--line); border-radius: 8px; }
+.bulk.on { position: sticky; top: 6px; z-index: 5; background: var(--surface); border: 1px solid var(--accent); box-shadow: 0 2px 10px rgba(0,0,0,0.12); }
+.reasons { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--s-rejected-bg); width: 100%; border-radius: 0 0 8px 8px; }
+.bulk .reasons { border: none; border-radius: 6px; padding: 8px 10px; }
+.reason { font: inherit; font-size: 0.82rem; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+.reason:hover { border-color: var(--s-rejected); }
+.reason.quiet { background: none; border-style: dashed; color: var(--muted); }
+.reason.strong { border-color: var(--accent, #1f5f8b); font-weight: 600; }
+.tag.quiet { background: transparent; border: 1px dashed var(--line); color: var(--muted, #667); }
+.peeksug { margin: 8px 0 0; font-size: 13px; color: #9a3412; }
+.reason:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.peek { position: fixed; z-index: 20; background: var(--surface); border: 1px solid var(--muted); border-radius: 8px; padding: 12px 14px; box-shadow: 0 8px 28px rgba(0,0,0,0.22); font-size: 0.86rem; pointer-events: none; max-height: 80vh; overflow: hidden; }
+.peek dl { grid-template-columns: 84px minmax(0, 1fr); gap: 3px 10px; font-size: 0.84rem; margin-bottom: 8px; }
+.peek .label { margin: 8px 0 3px; }
+.peek .why { margin: 0 0 4px; font-size: 0.83rem; }
+.peektext { margin: 8px 0 0; color: var(--muted); font-size: 0.82rem; border-top: 1px solid var(--line); padding-top: 8px; }
+.why li.bad::marker { color: var(--s-rejected); } .why li.ok::marker { color: var(--s-offer); }
+.why li.bad { color: var(--s-rejected); } .why li.ok { color: var(--s-offer); }
+.healthline { margin: 0 0 6px; font-size: 0.9rem; }
+.chtable { width: 100%; min-width: 620px; font-size: 0.88rem; margin-top: 8px; }
+.chtable td, .chtable th { padding: 7px 10px; }
+.chtable td.num, .chtable th:nth-child(n+2):nth-child(-n+7) { text-align: right; font-variant-numeric: tabular-nums; }
+.chtable td.num { font-family: var(--f-mono); font-size: 0.82rem; }
+.chtable td.flag { color: var(--muted); font-size: 0.82rem; }
+.chtable td.flag.err { color: var(--s-rejected); font-weight: 600; } .chtable td.flag.warn { color: var(--s-interview); }
+@media (max-width: 760px) { .cand-head { grid-template-columns: auto auto 42px minmax(0, 1fr); } .cand-head .tags { grid-column: 4; } .peek { display: none; } }
+.stack > *, .wrap > * { min-width: 0; }
+.filters select { min-width: 0; max-width: 100%; }
+.starbtn { background: none; border: none; cursor: pointer; padding: 0 6px 0 0; font-size: 1.05rem; line-height: 1; color: var(--line); vertical-align: -1px; }
+.starbtn:hover { color: var(--s-interview); }
+.starbtn[aria-pressed="true"] { color: var(--s-interview); }
+.starbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+.dl { font-size: 0.78rem; font-weight: 600; margin-top: 2px; }
+.dl-urgent { color: var(--s-rejected); }
+.dl-soon { color: var(--s-interview); }
+.dl-past { color: var(--muted); text-decoration: line-through; }
+.role { font-weight: 600; }
+.co { color: var(--muted); font-size: 0.9rem; }
+.area { font-size: 0.88rem; }
+.chip { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
+.st-Lead { color: var(--s-lead); background: var(--s-lead-bg); }
+.st-Target { color: var(--muted); background: var(--soft); }
+.st-Applied { color: var(--s-applied); background: var(--s-applied-bg); }
+.st-Interviewing { color: var(--s-interview); background: var(--s-interview-bg); }
+.st-Offer { color: var(--s-offer); background: var(--s-offer-bg); }
+.st-Rejected { color: var(--s-rejected); background: var(--s-rejected-bg); }
+.st-No-reply, .st-Withdrawn { color: var(--s-closed); background: var(--s-closed-bg); }
+.fit { font-size: 0.8rem; font-weight: 600; }
+.fit-High { color: var(--s-offer); } .fit-Medium { color: var(--s-interview); } .fit-Low { color: var(--muted); }
+tr.detail td { background: var(--bg); padding: 18px; }
+.detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 20px; }
+@media (max-width: 760px) { .detail-grid { grid-template-columns: minmax(0, 1fr); } }
+dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; font-size: 0.92rem; }
+dt { color: var(--muted); }
+dd { margin: 0; overflow-wrap: anywhere; }
+.adtext { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; white-space: pre-wrap; font-size: 0.88rem; max-height: 400px; overflow: auto; min-width: 0; }
+.label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; margin: 0 0 6px; }
+.notes { white-space: pre-wrap; font-size: 0.9rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
+.empty { padding: 36px 20px; text-align: center; color: var(--muted); }
+.note { color: var(--muted); font-size: 0.88rem; }
+.err { color: var(--s-rejected); }
+form.sheet { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: grid; gap: 14px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.field { display: grid; gap: 4px; min-width: 0; }
+.field label { font-size: 0.82rem; color: var(--muted); font-weight: 500; }
+.field input, .field select, .field textarea { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; min-width: 0; width: 100%; }
+.field textarea { resize: vertical; }
+.field.wide { grid-column: 1 / -1; }
+.form-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; }
+.panel + .panel { margin-top: 14px; }
+.chan { display: grid; gap: 12px; margin-top: 12px; }
+.chan-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 14px; align-items: baseline; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.chan-row:last-child { border-bottom: none; padding-bottom: 0; }
+@media (max-width: 680px) { .chan-row { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+.chan a { color: var(--accent); font-weight: 600; text-decoration: none; }
+.chan a:hover { text-decoration: underline; }
+.chan p { margin: 0; font-size: 0.9rem; color: var(--muted); }
+.bars { display: grid; gap: 8px; margin-top: 10px; }
+.bar-row { display: grid; grid-template-columns: minmax(90px, 160px) minmax(0, 1fr) 36px; gap: 10px; align-items: center; font-size: 0.9rem; }
+.bar { height: 10px; border-radius: 999px; background: var(--soft); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); }
+.bar-row b { font-family: var(--f-mono); font-weight: 500; font-size: 0.85rem; text-align: right; font-variant-numeric: tabular-nums; }
+.stack { display: grid; gap: 14px; }
+@media (prefers-reduced-motion: no-preference) { tbody tr.row { transition: background 0.12s; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Job Search Pipeline</h1>
+      <p class="sub">Use 'Review' tab functionality to sweep the boards, check what passed the filters, then track what positions to pursue along with statistics. 
+      Each job ad is saved in case the posting disappears for future reference.
+      <p>
+      * Don't forget to update your profile, country, filters, job boards, adaptors, preferences (if/when needed) to customise the process.</p>
+      </p>
+    </div>
+    <button class="btn primary" id="addBtn" type="button">Add entry</button>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" id="tab-review" role="tab" aria-selected="false" type="button">Review</button>
+    <button class="tab" id="tab-pipeline" role="tab" aria-selected="true" type="button">Pipeline</button>
+    <button class="tab" id="tab-sweeps" role="tab" aria-selected="false" type="button">Sweeps</button>
+    <button class="tab" id="tab-channels" role="tab" aria-selected="false" type="button">Channels</button>
+    <button class="tab" id="tab-insights" role="tab" aria-selected="false" type="button">Patterns</button>
+  </div>
+
+  <form class="sheet" id="form" hidden>
+    <p class="label" id="formTitle">New entry</p>
+    <div class="fields">
+      <div class="field"><label for="f-role">Job title</label><input id="f-role" required></div>
+      <div class="field"><label for="f-company">Company</label><input id="f-company" required></div>
+      <div class="field"><label for="f-status">Status</label><select id="f-status"></select></div>
+      <div class="field"><label for="f-applied">Date found or applied</label><input id="f-applied" type="date" required></div>
+      <div class="field"><label for="f-deadline">Application deadline</label><input id="f-deadline" type="date"></div>
+      <div class="field"><label for="f-area">Area</label><input id="f-area" list="areas" placeholder="e.g. Data science"></div>
+      <div class="field"><label for="f-fit">Fit</label><select id="f-fit"></select></div>
+      <div class="field"><label for="f-companyType">Company type</label><select id="f-companyType"></select></div>
+      <div class="field"><label for="f-level">Advertised level</label><select id="f-level"></select></div>
+      <div class="field"><label for="f-source">Found via</label><input id="f-source" list="sources" placeholder="e.g. StartupJobs.cz"></div>
+      <div class="field"><label for="f-location">Location and work mode</label><input id="f-location" placeholder="e.g. Prague, hybrid"></div>
+      <div class="field"><label for="f-link">Link to ad</label><input id="f-link" type="url" placeholder="https://"></div>
+      <div class="field"><label for="f-contact">Contact</label><input id="f-contact" placeholder="Hiring manager or recruiter"></div>
+      <div class="field wide"><label for="f-notes">Notes</label><textarea id="f-notes" rows="3" placeholder="Fit assessment, gaps, what the letter emphasised, follow-ups"></textarea></div>
+      <div class="field wide"><label for="f-ad">Job ad text</label><textarea id="f-ad" rows="8" placeholder="Paste the full posting here"></textarea></div>
+    </div>
+    <datalist id="areas"></datalist>
+    <datalist id="sources"></datalist>
+    <p class="err" id="formErr" hidden></p>
+    <div class="form-actions">
+      <button class="btn" type="button" id="cancelBtn">Cancel</button>
+      <button class="btn primary" type="submit" id="saveBtn">Save</button>
+    </div>
+  </form>
+
+  <section id="view-review" class="stack" hidden>
+    <div class="panel">
+      <div class="runbar">
+        <div>
+          <h2>Review queue</h2>
+          <div class="meta" id="rvMeta">Loading…</div>
+        </div>
+        <div class="actions" style="margin:0">
+          <button class="btn" id="rvRecheck" type="button" title="Check again that every posting in the queue is still open, and look for the employer's own posting">Re-check all</button>
+          <button class="btn" id="rvRunQuick" type="button" title="Core search terms, first page of each: a few minutes">Run quick sweep</button>
+          <button class="btn primary" id="rvRunFull" type="button" title="Every channel and every search term: 15 to 25 minutes">Run full sweep</button>
+        </div>
+      </div>
+      <pre class="runlog" id="rvLog" hidden></pre>
+      <p class="hint" style="margin:10px 0 0">Best match first, with postings that look stale pushed down. Hover a row for the key facts; the small link on each row goes straight to the employer's posting when one was found.
+        Keys: <span class="kbd">j</span> <span class="kbd">k</span> move · <span class="kbd">space</span> tick · <span class="kbd">a</span> tick all · <span class="kbd">Enter</span> open · <span class="kbd">s</span> star · <span class="kbd">p</span> promote · <span class="kbd">x</span> dismiss, then <span class="kbd">1</span>–<span class="kbd">9</span> for why · <span class="kbd">o</span> open the posting · <span class="kbd">Esc</span> clear</p>
+    </div>
+    <div class="strip" id="rvChips" aria-label="Filter the queue"></div>
+    <div class="filters">
+      <input id="rvQ" type="search" placeholder="Search title, employer, location or advert text" aria-label="Search the queue">
+      <select id="rvChannel" aria-label="Filter by channel"><option value="">All channels</option></select>
+      <select id="rvSort" aria-label="Sort the queue">
+        <option value="priority">Best match, live first</option>
+        <option value="score">Best match</option>
+        <option value="risk">Least likely stale</option>
+        <option value="newest">Most recently posted</option>
+        <option value="deadline">Deadline soonest</option>
+        <option value="company">By employer</option>
+      </select>
+    </div>
+    <div class="bulk" id="rvBulk"></div>
+    <p class="note" id="rvFlash" aria-live="polite"></p>
+    <div id="rvList"></div>
+    <div class="peek" id="rvPeek" hidden></div>
+    <details class="fold" id="rvDropFold">
+      <summary id="rvDropSummary">Filtered out by the rules</summary>
+      <p class="note">Everything the latest sweep collected and then removed, with the rule that removed it, including postings found closed. Worth a skim after any change: if a role you would want is here, the rule is wrong.</p>
+      <div class="filters">
+        <input id="rvDropQ" type="search" placeholder="Search filtered-out postings" aria-label="Search filtered-out postings">
+        <select id="rvDropStage" aria-label="Filter by rule"><option value="">Every stage</option></select>
+      </div>
+      <table class="droptable"><tbody id="rvDropRows"></tbody></table>
+      <p class="note" id="rvDropNote"></p>
+    </details>
+  </section>
+
+  <section id="view-sweeps" class="stack" hidden>
+    <div id="swBody" class="stack"></div>
+  </section>
+
+  <section id="view-pipeline" class="stack">
+    <div class="strip" id="strip" aria-label="Filter by status"></div>
+    <div class="filters">
+      <input id="q" type="search" placeholder="Search title, company, area, notes or ad text" aria-label="Search">
+      <select id="areaFilter" aria-label="Filter by area"><option value="">All areas</option></select>
+      <select id="sourceFilter" aria-label="Filter by source"><option value="">All sources</option></select>
+    </div>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th style="width:118px">Date</th><th>Role</th><th>Area</th><th style="width:96px">Type</th><th style="width:70px">Fit</th><th style="width:116px">Status</th></tr></thead>
+        <tbody id="rows"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+      </table>
+    </div>
+    <p class="note" id="foot"></p>
+  </section>
+
+  <section id="view-channels" hidden>
+    <div class="panel">
+      <h2>Channels</h2>
+      <p class="note">Rendered from <code>data/channels.json</code>. Edit that file and reload: the same file is what <code>sweep.py</code> iterates, so the list you see here is the list that gets swept. The <b>fetch</b> line on each channel records how it behaves towards an automated client, as measured on 16 Nov 2026.</p>
+    </div>
+    <div id="channelPanels"></div>
+  </section>
+
+  <section id="view-insights" hidden>
+    <div class="panel">
+      <h2>Where applications stand</h2>
+      <div class="bars" id="byStatus"></div>
+    </div>
+    <div class="panel">
+      <h2>By company type</h2>
+      <p class="note">Fill in the company type on each entry to see whether large companies reject you at a different rate from startups.</p>
+      <div class="bars" id="byType"></div>
+    </div>
+    <div class="panel">
+      <h2>By advertised level</h2>
+      <div class="bars" id="byLevel"></div>
+    </div>
+    <div class="panel">
+      <h2>Rejections</h2>
+      <p class="note">What each rejected application asked for, and the gap recorded at the time.</p>
+      <div id="rejList"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+const STATUSES = ["Target", "Lead", "Applied", "Interviewing", "Offer", "Rejected", "No reply", "Withdrawn"];
+const FITS = ["", "High", "Medium", "Low"];
+const TYPES = ["", "Startup", "Scale-up", "Corporate", "Consultancy", "Agency / recruiter", "Research"];
+const LEVELS = ["", "Junior", "Mid", "Senior", "Lead", "Research", "Not stated"];
+const AREA_SUGGESTIONS = ["Data science", "Deep learning / recommender systems", "Machine learning engineering", "Data analytics", "Quantitative research", "Research", "Consulting"];
+const SOURCE_SUGGESTIONS = ["LinkedIn", "StartupJobs.cz", "Jobs.cz", "Built In", "prg.ai", "EURAXESS", "aijobs.net", "Jobgether", "Referral", "Direct approach"];
+
+let apps = [], db = null, col = null;
+let openId = null, editingId = null, statusFilter = "", ready = false, tab = "pipeline", closingOnly = false, starOnly = false;
+
+// Deadlines matter for research posts and barely at all for industry ones, so
+// they are optional: an entry without one behaves exactly as before.
+function deadlineInfo(d) {
+  if (!d || d.length < 10) return null;
+  const t = new Date(d + "T23:59:59").getTime();
+  if (isNaN(t)) return null;
+  const days = Math.ceil((t - Date.now()) / 86400000);
+  const text = days < 0 ? "closed " + fmtDate(d)
+    : days === 0 ? "closes today"
+    : days === 1 ? "closes tomorrow"
+    : "closes in " + days + " days";
+  return { days, text, cls: days < 0 ? "dl dl-past" : days <= 10 ? "dl dl-urgent" : "dl dl-soon" };
+}
+
+const $ = (id) => document.getElementById(id);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const stClass = (s) => "chip st-" + String(s || "Applied").replace(/\s+/g, "-");
+const today = () => new Date().toISOString().slice(0, 10);
+function daysSince(d) {
+  if (!d || d.length < 10) return "";
+  const n = Math.floor((Date.now() - new Date(d + "T00:00:00").getTime()) / 86400000);
+  return n <= 0 ? "today" : n === 1 ? "1 day ago" : n + " days ago";
+}
+function fmtDate(d) {
+  if (!d) return "";
+  if (d.length < 10) return d;
+  const t = new Date(d + "T00:00:00");
+  return isNaN(t) ? d : t.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+const opt = (v, labelFor) => { const o = el("option", null, v === "" ? (labelFor || "Not set") : v); o.value = v; return o; };
+$("f-status").append(...STATUSES.map(s => opt(s)));
+$("f-fit").append(...FITS.map(s => opt(s)));
+$("f-companyType").append(...TYPES.map(s => opt(s)));
+$("f-level").append(...LEVELS.map(s => opt(s)));
+$("sources").replaceChildren(...SOURCE_SUGGESTIONS.map(s => { const o = el("option"); o.value = s; return o; }));
+
+// ---------- tabs ----------
+const TABS = ["review", "pipeline", "sweeps", "channels", "insights"];
+let tabChosen = false;
+function setTab(name) {
+  tab = name;
+  for (const n of TABS) {
+    $("tab-" + n).setAttribute("aria-selected", String(n === name));
+    $("view-" + n).hidden = n !== name;
+  }
+  if (name === "insights") renderInsights();
+  if (name === "sweeps") renderSweeps();
+  if (name === "review") loadReview(true);
+}
+for (const n of TABS) $("tab-" + n).onclick = () => { tabChosen = true; setTab(n); };
+
+// ---------- pipeline ----------
+function renderStrip() {
+  const strip = $("strip"); strip.replaceChildren();
+  const mk = (label, value, n) => {
+    const b = el("button", "count"); b.type = "button";
+    b.setAttribute("aria-pressed", String(statusFilter === value));
+    b.append(el("b", null, String(n)), el("span", null, label));
+    b.onclick = () => { statusFilter = statusFilter === value ? "" : value; render(); };
+    return b;
+  };
+  strip.append(mk("All", "", apps.length));
+  const closing = apps.filter(a => { const i = deadlineInfo(a.deadline); return i && i.days >= 0 && i.days <= 10; }).length;
+  if (closing) {
+    const b = el("button", "count"); b.type = "button";
+    b.setAttribute("aria-pressed", String(closingOnly));
+    b.append(el("b", null, String(closing)), el("span", null, "Closing soon"));
+    b.onclick = () => { closingOnly = !closingOnly; render(); };
+    strip.append(b);
+  } else { closingOnly = false; }
+  const stars = apps.filter(a => a.starred).length;
+  if (stars) {
+    const b = el("button", "count"); b.type = "button";
+    b.setAttribute("aria-pressed", String(starOnly));
+    b.append(el("b", null, "\u2605 " + stars), el("span", null, "Starred"));
+    b.onclick = () => { starOnly = !starOnly; render(); };
+    strip.append(b);
+  } else { starOnly = false; }
+  for (const s of STATUSES) { const n = apps.filter(a => (a.status || "Applied") === s).length; if (n) strip.append(mk(s, s, n)); }
+}
+function renderSelects() {
+  const areas = [...new Set([...AREA_SUGGESTIONS, ...apps.map(a => a.area).filter(Boolean)])];
+  $("areas").replaceChildren(...areas.map(a => { const o = el("option"); o.value = a; return o; }));
+  const fill = (sel, key, allLabel) => {
+    const cur = sel.value;
+    const used = [...new Set(apps.map(a => a[key]).filter(Boolean))].sort();
+    sel.replaceChildren(opt("", allLabel), ...used.map(v => opt(v)));
+    sel.value = used.includes(cur) ? cur : "";
+  };
+  fill($("areaFilter"), "area", "All areas");
+  fill($("sourceFilter"), "source", "All sources");
+}
+function visible() {
+  const q = $("q").value.trim().toLowerCase(), area = $("areaFilter").value, src = $("sourceFilter").value;
+  return apps
+    .filter(a => !statusFilter || (a.status || "Applied") === statusFilter)
+    .filter(a => !area || a.area === area)
+    .filter(a => !src || a.source === src)
+    .filter(a => !q || [a.role, a.company, a.area, a.location, a.notes, a.adText, a.source].some(v => (v || "").toLowerCase().includes(q)))
+    .filter(a => !starOnly || a.starred)
+    .filter(a => { if (!closingOnly) return true; const i = deadlineInfo(a.deadline); return i && i.days >= 0 && i.days <= 10; })
+    // With the closing-soon filter on, nearest deadline first: that is the only
+    // order that is useful when something is about to close.
+    .sort((x, y) => closingOnly
+      ? (x.deadline || "9999").localeCompare(y.deadline || "9999")
+      : (y.applied || "").localeCompare(x.applied || ""));
+}
+function detailRow(a) {
+  const tr = el("tr", "detail"); const td = el("td"); td.colSpan = 6;
+  const grid = el("div", "detail-grid");
+  const left = el("div");
+  const dl = el("dl");
+  const add = (k, v, link) => {
+    if (!v) return; dl.append(el("dt", null, k));
+    const dd = el("dd");
+    if (link) { const l = el("a", null, v); l.href = v; l.target = "_blank"; l.rel = "noopener"; dd.append(l); } else dd.textContent = v;
+    dl.append(dd);
+  };
+  add("Company", a.company);
+  add("Date", fmtDate(a.applied) + (daysSince(a.applied) ? " (" + daysSince(a.applied) + ")" : ""));
+  { const i = deadlineInfo(a.deadline); if (i) add("Deadline", fmtDate(a.deadline) + " — " + i.text); }
+  add("Area", a.area); add("Company type", a.companyType); add("Level", a.level);
+  add("Fit", a.fit); add("Found via", a.source); add("Location", a.location);
+  add("Contact", a.contact); add("Link", a.link, true);
+  left.append(dl);
+  if (a.notes) { left.append(el("p", "label", "Notes")); left.append(el("div", "notes", a.notes)); }
+  const actions = el("div", "actions");
+  const sl = el("label", "note", "Status "); const sel = el("select"); sel.id = "st-" + a.id;
+  sel.append(...STATUSES.map(s => opt(s))); sel.value = a.status || "Applied"; sl.htmlFor = sel.id;
+  sel.onchange = async () => { try { await col.doc(a.id).update({ status: sel.value, updated: new Date().toISOString() }); } catch (e) { showFoot("Could not save the status: " + (e && e.message || e), true); } };
+  const edit = el("button", "btn", "Edit"); edit.type = "button"; edit.onclick = (ev) => { ev.stopPropagation(); openForm(a); };
+  const del = el("button", "btn danger", "Delete"); del.type = "button";
+  del.onclick = async (ev) => {
+    ev.stopPropagation();
+    if (del.dataset.armed !== "1") { del.dataset.armed = "1"; del.textContent = "Click again to delete"; setTimeout(() => { del.dataset.armed = ""; del.textContent = "Delete"; }, 4000); return; }
+    try { await col.doc(a.id).delete(); openId = null; } catch (e) { showFoot("Could not delete: " + (e && e.message || e), true); }
+  };
+  actions.append(sl, sel, edit, del);
+  left.append(actions);
+  const right = el("div"); right.style.minWidth = "0";
+  right.append(el("p", "label", "Job ad as saved"));
+  right.append(a.adText ? el("div", "adtext", a.adText) : el("p", "note", "No ad text saved. Use Edit to paste it."));
+  grid.append(left, right); td.append(grid); tr.append(td);
+  return tr;
+}
+function render() {
+  renderStrip(); renderSelects();
+  const body = $("rows"); body.replaceChildren();
+  const msg = (text) => { const tr = el("tr"); const td = el("td", "empty", text); td.colSpan = 6; tr.append(td); body.append(tr); };
+  if (!ready) return msg("Loading…");
+  if (!apps.length) return msg("Nothing logged yet. Use Add entry for a posting you found, or run a sweep from the Review tab.");
+  const list = visible();
+  if (!list.length) return msg("Nothing matches these filters.");
+  for (const a of list) {
+    const tr = el("tr", "row" + (openId === a.id ? " open" : "")); tr.tabIndex = 0;
+    tr.setAttribute("aria-expanded", String(openId === a.id));
+    const d = el("td"); d.append(el("div", "mono", fmtDate(a.applied)), el("div", "age", daysSince(a.applied)));
+    { const i = deadlineInfo(a.deadline); if (i) d.append(el("div", i.cls, i.text)); }
+    const r = el("td");
+    const star = el("button", "starbtn", a.starred ? "\u2605" : "\u2606"); star.type = "button";
+    star.setAttribute("aria-pressed", String(!!a.starred));
+    star.setAttribute("aria-label", a.starred ? "Remove star" : "Star to come back to");
+    star.title = a.starred ? "Starred \u2014 click to remove" : "Star to come back to";
+    star.onclick = async (ev) => {
+      ev.stopPropagation();
+      try { await col.doc(a.id).update({ starred: !a.starred, updated: new Date().toISOString() }); }
+      catch (e) { showFoot("Could not save the star: " + (e && e.message || e), true); }
+    };
+    star.onkeydown = (ev) => ev.stopPropagation();
+    const roleLine = el("div", "role"); roleLine.append(star, document.createTextNode(a.role || "Untitled role"));
+    r.append(roleLine, el("div", "co", a.company || ""));
+    const ar = el("td", "area", a.area || "");
+    const ty = el("td", "area", a.companyType || "");
+    const ft = el("td"); if (a.fit) ft.append(el("span", "fit fit-" + a.fit, a.fit));
+    const s = el("td"); s.append(el("span", stClass(a.status), a.status || "Applied"));
+    tr.append(d, r, ar, ty, ft, s);
+    const toggle = () => { openId = openId === a.id ? null : a.id; render(); };
+    tr.onclick = toggle; tr.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } };
+    body.append(tr);
+    if (openId === a.id) body.append(detailRow(a));
+  }
+}
+function showFoot(msg, isErr) { const f = $("foot"); f.textContent = msg || ""; f.className = isErr ? "note err" : "note"; }
+
+// ---------- insights ----------
+function bars(container, counts) {
+  const box = $(container); box.replaceChildren();
+  const entries = Object.entries(counts).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+  if (!entries.length) { box.append(el("p", "note", "Nothing recorded yet.")); return; }
+  const max = Math.max(...entries.map(e => e[1]));
+  for (const [k, n] of entries) {
+    const row = el("div", "bar-row");
+    const bar = el("div", "bar"); const fill = el("i"); fill.style.width = Math.round(n / max * 100) + "%"; bar.append(fill);
+    row.append(el("span", null, k), bar, el("b", null, String(n)));
+    box.append(row);
+  }
+}
+function renderInsights() {
+  const tally = (key, fallback) => {
+    const c = {};
+    for (const a of apps) { const v = a[key] || fallback; c[v] = (c[v] || 0) + 1; }
+    return c;
+  };
+  bars("byStatus", tally("status", "Applied"));
+  bars("byType", tally("companyType", "Not recorded"));
+  bars("byLevel", tally("level", "Not recorded"));
+  const box = $("rejList"); box.replaceChildren();
+  const rej = apps.filter(a => (a.status || "") === "Rejected").sort((x, y) => (y.applied || "").localeCompare(x.applied || ""));
+  if (!rej.length) { box.append(el("p", "note", "No rejections logged.")); return; }
+  for (const a of rej) {
+    const d = el("div"); d.style.marginTop = "14px";
+    d.append(el("div", "role", (a.role || "") + " — " + (a.company || "")));
+    d.append(el("div", "age", [fmtDate(a.applied), a.companyType, a.level].filter(Boolean).join(" · ")));
+    if (a.notes) d.append(el("div", "notes", a.notes));
+    box.append(d);
+  }
+}
+
+// ---------- Review tab: the latest sweep's queue ----------
+// Reads /api/review (latest sweep + your decisions). Star, dismiss (with a
+// reason) and promote are saved by the server in out/review.json, keyed by
+// posting URL, so they outlive the sweep that found the posting.
+let rv = { sweep: null, queue: [], dropped: [], history: [], counts: {}, reasons: [], stats: {} };
+let rvFilter = "all", rvChannel = "", rvSort = "priority", rvOpen = null, rvCur = 0, rvDropStage = "", rvPoll = null, rvVPoll = null;
+let rvSel = new Set(), rvLastClick = null, rvAsk = null;   // rvAsk: {keys:[...]} while the reason strip is showing
+
+const PART_LABEL = { role: "Role", focus: "Focus", topics: "Keywords", level: "Level", seniority: "Level", location: "Location",
+  language: "Language", employer: "Employer", freshness: "Freshness", llm: "LLM-heavy", gaps: "Tool gaps", history: "Your history", taste: "Your decisions" };
+const post = (path, body) => fetch("./api/" + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body || {}) })
+  .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || ("HTTP " + r.status)); return j; });
+
+const health = (r) => r.health || null;
+const risk = (r) => (r.health && r.health.risk != null) ? r.health.risk : null;
+// Default order: best match first, but a posting that is probably stale sinks.
+const priority = (r) => (r.score || 0) - Math.max(0, (risk(r) == null ? 30 : risk(r)) - 35) * 0.45;
+const bestLink = (r) => (r.health && r.health.employerUrl) || r.url;
+const isDirect = (r) => (r.health && r.health.kind === "direct");
+const deadlineDays = (r) => { const d = r.deadline || (r.health && r.health.deadline); if (!d) return null; return Math.ceil((new Date(d + "T23:59:59") - Date.now()) / 86400000); };
+
+async function loadReview(keepPlace) {
+  try {
+    const r = await fetch("./api/review");
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    rv = await r.json();
+  } catch (e) {
+    $("rvList").replaceChildren(el("p", "note err", "Could not load the sweep results (" + e.message + "). Is serve.py running?"));
+    return;
+  }
+  const alive = new Set(rv.queue.map(r => r.key));
+  rvSel = new Set([...rvSel].filter(k => alive.has(k)));
+  if (!keepPlace) rvCur = 0;
+  renderReview();
+  if (tab === "sweeps") renderSweeps();
+  const n = rv.queue.length;
+  $("tab-review").textContent = n ? "Review (" + n + ")" : "Review";
+  if (n && !tabChosen) { tabChosen = true; setTab("review"); }
+}
+
+const RV_FILTERS = [
+  ["all", "In queue", () => true],
+  ["new", "New today", r => r.isNew],
+  ["starred", "★ Starred", r => r.starred],
+  ["core", "Core roles", r => r.tier !== "wide" && !r.gig && !isAway(r) && !isSenior(r) && !isCzAd(r)],
+  ["wide", "Wider net", r => r.tier === "wide"],
+  ["senior", "Senior titles", r => isSenior(r)],
+  ["czad", "Czech adverts", r => isCzAd(r)],
+  ["suggest", "Suggested dismiss", r => !!r.suggest && !r.starred],
+  ["away", "Relocation", r => isAway(r)],
+  ["rl", "Primary focus", r => r.focus && (r.focus.rlTitle || r.focus.rl >= 2)],
+  ["live", "Looks live", r => r.health && r.health.level === "low" && r.health.confirmed],
+  ["unverified", "Unverified", r => !r.health || (r.health.level === "low" && !r.health.confirmed)],
+  ["stale", "Stale risk", r => risk(r) != null && risk(r) >= 35],
+  ["direct", "Employer link", r => (r.health && r.health.employerUrl) || isDirect(r)],
+  ["closing", "Closing soon", r => { const d = deadlineDays(r); return d != null && d >= 0 && d <= 10; }],
+  ["czech", "In Czechia", r => /^Prague|research track|board is Czech/.test(r.locationNote || "")],
+  ["remote", "Remote", r => /remote/i.test(r.locationNote || "")],
+  ["research", "Research", r => r.research],
+  ["llm", "LLM-heavy", r => r.focus && r.focus.llm === "heavy"],
+  ["gig", "Gigs & expert pools", r => r.gig],
+  ["target", "Target companies", r => r.targetCompany],
+];
+
+function rvVisible() {
+  const q = $("rvQ").value.trim().toLowerCase();
+  const test = (RV_FILTERS.find(f => f[0] === rvFilter) || RV_FILTERS[0])[2];
+  let list = rv.queue.filter(r => {
+    if (!test(r)) return false;
+    if (rvChannel && r.channel !== rvChannel) return false;
+    if (q && ![r.title, r.company, r.location, r.detailLocation, r.description, r.channelName].some(v => (v || "").toLowerCase().includes(q))) return false;
+    return true;
+  });
+  const by = {
+    priority: (a, b) => priority(b) - priority(a),
+    score: (a, b) => (b.score || 0) - (a.score || 0),
+    risk: (a, b) => (risk(a) == null ? 50 : risk(a)) - (risk(b) == null ? 50 : risk(b)) || (b.score || 0) - (a.score || 0),
+    newest: (a, b) => (a.ageDays == null ? 999 : a.ageDays) - (b.ageDays == null ? 999 : b.ageDays) || (b.score || 0) - (a.score || 0),
+    deadline: (a, b) => { const x = deadlineDays(a), y = deadlineDays(b); return (x == null || x < 0 ? 9999 : x) - (y == null || y < 0 ? 9999 : y) || priority(b) - priority(a); },
+    company: (a, b) => (a.company || "~").localeCompare(b.company || "~") || (b.score || 0) - (a.score || 0),
+  }[rvSort];
+  list.sort((a, b) => (b.starred ? 1 : 0) - (a.starred ? 1 : 0) || by(a, b));
+  return list;
+}
+
+function fmtWhen(iso) {
+  if (!iso) return "";
+  const d = new Date(iso); if (isNaN(d)) return iso;
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ", " + d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+}
+function fmtDur(s) { if (s == null) return ""; return s < 90 ? s + "s" : Math.round(s / 60) + " min"; }
+const reasonLabel = (id) => { const r = (rv.reasons || []).find(x => x.id === id); return r ? r.label : (id === "none" ? "No reason given" : id); };
+
+function renderReview() {
+  hidePeek();
+  const m = $("rvMeta");
+  if (rv.sweep) {
+    const chans = Object.keys(rv.sweep.funnel || {}).length;
+    const checked = rv.queue.filter(r => r.health).length;
+    m.textContent = "Last sweep " + fmtWhen(rv.sweep.sweptAt) + " · " + chans + " channel" + (chans === 1 ? "" : "s") +
+      (rv.sweep.quick ? " · quick" : "") + (rv.sweep.seconds ? " · took " + fmtDur(rv.sweep.seconds) : "") +
+      (rv.queue.length ? " · " + checked + " of " + rv.queue.length + " checked for staleness" : "");
+  } else m.textContent = "No sweep yet. Run one to fill this queue.";
+
+  const chips = $("rvChips"); chips.replaceChildren();
+  for (const [f, label, test] of RV_FILTERS) {
+    const n = rv.queue.filter(r => test(r) && (!rvChannel || r.channel === rvChannel)).length;
+    if (!n && f !== "all") continue;
+    const b = el("button", "count"); b.type = "button"; b.setAttribute("aria-pressed", String(rvFilter === f));
+    b.append(el("b", null, String(n)), el("span", null, label));
+    b.onclick = () => { rvFilter = rvFilter === f ? "all" : f; rvCur = 0; renderReview(); };
+    chips.append(b);
+  }
+  const sel = $("rvChannel"), cur = rvChannel;
+  const chs = [...new Map(rv.queue.map(r => [r.channel, r.channelName || r.channel])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  sel.replaceChildren(opt("", "All channels"), ...chs.map(([id, name]) => { const o = el("option", null, name + " (" + rv.queue.filter(r => r.channel === id).length + ")"); o.value = id; return o; }));
+  sel.value = chs.some(c => c[0] === cur) ? cur : ""; rvChannel = sel.value;
+
+  const list = rvVisible();
+  renderBulk(list);
+  const box = $("rvList"); box.replaceChildren();
+  if (!rv.queue.length) {
+    box.append(el("p", "empty", rv.sweep ? "The queue is empty: everything from the last sweep has been promoted or dismissed." : "Nothing here yet. Use Run sweep above, or python3 sweep.py --all in a terminal."));
+  } else if (!list.length) box.append(el("p", "empty", "Nothing in the queue matches these filters."));
+  if (rvCur >= list.length) rvCur = Math.max(0, list.length - 1);
+  list.forEach((r, i) => box.append(candCard(r, i, list)));
+  renderDropped();
+}
+
+// ----- selection and the bulk bar
+const isAway = r => /^elsewhere \(/.test(r.locationNote || "");
+// two lower-ranked groups: plain Senior titles, and Czech-written adverts kept for their English or international signals
+const isSenior = r => /^senior title/.test(r.seniorityNote || "");
+const isCzAd = r => /^Czech advert/.test(r.languageNote || "");
+// Dismiss each ticked posting with the reason the app suggested for it; one request per reason.
+async function dismissSuggested(keys) {
+  const by = {};
+  for (const k of keys) { const r = rv.queue.find(x => x.key === k); const why = (r && r.suggest && r.suggest.reason) || ""; (by[why] = by[why] || []).push(k); }
+  try {
+    for (const [reason, ks] of Object.entries(by)) await post("review/dismiss", { keys: ks, reason });
+    rvFlash("Dismissed " + keys.length + " postings with the suggested reasons. They will not come back.", { label: "Undo", fn: () => rvAct("restore", keys) });
+    keys.forEach(k => rvSel.delete(k)); rvAsk = null; rvOpen = null;
+    await loadReview(true);
+  } catch (e) { rvFlash("Could not dismiss: " + e.message, null, true); }
+}
+function renderBulk(list) {
+  const bar = $("rvBulk"); bar.replaceChildren();
+  const shown = list.map(r => r.key), nSel = rvSel.size;
+  const allShown = shown.length && shown.every(k => rvSel.has(k));
+  const pick = el("button", "btn small", allShown ? "Select none" : "Select all " + shown.length + " shown"); pick.type = "button";
+  pick.onclick = () => { if (allShown) shown.forEach(k => rvSel.delete(k)); else shown.forEach(k => rvSel.add(k)); renderReview(); };
+  bar.append(pick);
+  const sug = list.filter(r => r.suggest && !r.starred).map(r => r.key);
+  if (sug.length && !sug.every(k => rvSel.has(k))) {
+    const b = el("button", "btn small", "Tick " + sug.length + " suggested dismissal" + (sug.length === 1 ? "" : "s")); b.type = "button";
+    b.title = "Postings the app would dismiss, each with a reason: gig platforms, LLM-centred roles, other fields, very low matches. Nothing is dismissed until you say so.";
+    b.onclick = () => { sug.forEach(k => rvSel.add(k)); renderReview(); };
+    bar.append(b);
+  }
+  if (!nSel) { bar.append(el("span", "hint", "Tick postings, or shift-click to tick a range, to promote or dismiss several at once.")); bar.classList.remove("on"); return; }
+  bar.classList.add("on");
+  bar.append(el("b", null, nSel + " selected"));
+  const keys = [...rvSel];
+  const mk = (label, cls, fn) => { const b = el("button", "btn small" + (cls ? " " + cls : ""), label); b.type = "button"; b.onclick = fn; return b; };
+  bar.append(mk("Promote", "primary", () => rvAct("promote", keys)));
+  bar.append(mk("Star", "", () => rvAct("star", keys)));
+  bar.append(mk("Dismiss…", "danger", () => { rvAsk = { keys }; renderReview(); }));
+  bar.append(mk("Clear selection", "", () => { rvSel.clear(); renderReview(); }));
+  if (rvAsk && rvAsk.keys.length > 1) bar.append(reasonStrip(rvAsk.keys));
+}
+
+function reasonStrip(keys) {
+  const strip = el("div", "reasons");
+  strip.append(el("span", "hint", (keys.length > 1 ? "Dismiss " + keys.length + " postings" : "Dismiss") + " because:"));
+  (rv.reasons || []).forEach((r, i) => {
+    const b = el("button", "reason", ""); b.type = "button";
+    if (i < 9) b.append(el("span", "kbd", String(i + 1)), document.createTextNode(" "));
+    b.append(document.createTextNode(r.label));
+    b.onclick = (ev) => { ev.stopPropagation(); rvAct("dismiss", keys, r.id); };
+    strip.append(b);
+  });
+  const nSug = keys.filter(k => { const r = rv.queue.find(x => x.key === k); return r && r.suggest; }).length;
+  if (keys.length > 1 && nSug) {
+    const b = el("button", "reason strong", "suggested reasons (" + nSug + " of " + keys.length + ")"); b.type = "button";
+    b.title = "Record for each posting the reason the app suggested; the rest are dismissed with no reason";
+    b.onclick = (ev) => { ev.stopPropagation(); dismissSuggested(keys); };
+    strip.append(b);
+  }
+  const none = el("button", "reason", "no reason"); none.type = "button"; none.title = "Enter";
+  none.onclick = (ev) => { ev.stopPropagation(); rvAct("dismiss", keys, ""); };
+  const cancel = el("button", "reason quiet", "cancel"); cancel.type = "button"; cancel.title = "Esc";
+  cancel.onclick = (ev) => { ev.stopPropagation(); rvAsk = null; renderReview(); };
+  strip.append(none, cancel);
+  return strip;
+}
+
+// ----- one posting
+function riskPill(r) {
+  const h = health(r);
+  if (!h) { const p = el("span", "risk none", "not checked"); p.title = "Not yet checked. Use Re-check."; return p; }
+  const unsure = h.level === "low" && !h.confirmed;     // nothing bad found, but nothing confirmed it either
+  const label = h.closed ? "closed" : unsure ? "unverified" : h.level === "low" ? "looks live" : h.level === "medium" ? "stale? " + h.risk + "%" : "stale " + h.risk + "%";
+  const p = el("span", "risk " + (unsure ? "none" : h.level), label);
+  p.title = "Estimated chance this posting is stale, expired or a ghost job: " + h.risk + "%.\n" + (h.evidence || []).slice(0, 4).map(e => "• " + e.text).join("\n");
+  return p;
+}
+
+function sourceBits(r) {
+  const h = health(r) || {};
+  const board = r.channelName || r.channel;
+  if (h.employerUrl) return { text: "employer's posting", cls: "good", note: "Found " + (h.employerVia || "") + ". Also on " + board + "." };
+  if (isDirect(r)) return { text: board, cls: "", note: "Employers post on " + board + " themselves, so this is the original posting." };
+  return { text: "via " + board, cls: "warn", note: board + " republishes postings from elsewhere, and the employer's own posting was not found." };
+}
+
+function candCard(r, i, list) {
+  const card = el("div", "cand" + (i === rvCur ? " cur" : "") + (rvSel.has(r.key) ? " sel" : "")); card.dataset.key = r.key;
+  const head = el("div", "cand-head");
+  const cb = el("input"); cb.type = "checkbox"; cb.checked = rvSel.has(r.key); cb.className = "pick"; cb.setAttribute("aria-label", "Select " + (r.title || "posting"));
+  cb.onclick = (ev) => {
+    ev.stopPropagation();
+    if (ev.shiftKey && rvLastClick != null) {
+      const a = Math.min(rvLastClick, i), b = Math.max(rvLastClick, i);
+      for (let k = a; k <= b; k++) rvSel.add(list[k].key);
+    } else if (cb.checked) rvSel.add(r.key); else rvSel.delete(r.key);
+    rvLastClick = i; renderReview();
+  };
+  const star = el("button", "starbtn", r.starred ? "★" : "☆"); star.type = "button";
+  star.setAttribute("aria-pressed", String(!!r.starred)); star.title = r.starred ? "Starred — click to remove" : "Star to come back to";
+  star.setAttribute("aria-label", r.starred ? "Remove star" : "Star");
+  star.onclick = (ev) => { ev.stopPropagation(); rvAct(r.starred ? "unstar" : "star", [r.key]); };
+  const sc = el("div", "score " + (r.score >= 68 ? "hi" : r.score >= 52 ? "mid" : "lo"), String(r.score == null ? "–" : r.score));
+  sc.title = "Match score out of 100. It orders the queue; it is not a judgement of fit.";
+  const mid = el("div"); mid.style.minWidth = "0";
+  const tl = el("div", "cand-title"); tl.append(document.createTextNode(r.title || "Untitled"));
+  mid.append(tl);
+  const where = r.detailLocation || (r.locationNote || "").replace(/\s*--.*$/, "");
+  const sub = el("div", "cand-sub");
+  sub.append(document.createTextNode([r.company || "Employer not parsed", where,
+    r.ageDays != null ? (r.ageDays === 0 ? "posted today" : "posted " + r.ageDays + "d ago") : ""].filter(Boolean).join(" · ") + " · "));
+  const src = sourceBits(r);
+  const lk = el("a", "src " + src.cls, src.text + " ↗"); lk.href = bestLink(r); lk.target = "_blank"; lk.rel = "noopener"; lk.title = src.note;
+  lk.onclick = (ev) => ev.stopPropagation();
+  sub.append(lk);
+  mid.append(sub);
+  const tags = el("div", "tags");
+  tags.append(riskPill(r));
+  const tag = (t, c, tip) => { const s = el("span", "tag" + (c ? " " + c : ""), t); if (tip) s.title = tip; tags.append(s); };
+  const f = r.focus || {};
+  if (r.isNew) tag("new", "new");
+  if (f.rlTitle || f.rl >= 2) tag("RL / autonomy", "good");
+  if (f.llm === "heavy") tag(f.openDoor ? "LLM, open door" : "LLM-heavy", "warn", f.openDoor ? "LLM-focused, but the advert welcomes general ML researchers" : "LLM-focused: outside the configured focus");
+  if (r.targetCompany) tag("target company", "good");
+  if (r.gig) tag("gig / pool");
+  if (r.research) tag("research");
+  if (isSenior(r)) tag("senior", "warn", "A Senior title: kept in its own group, ranked below mid-level roles. Check the years of experience asked.");
+  else if (/^board labels/.test(r.seniorityNote || "")) tag("board: senior", "warn", "The board labels it Senior, the title does not say so. Check the advert.");
+  else if (r.seniorityNote) tag("mid ok");
+  if (r.tier === "wide") tag("wider net", "", r.tierNote || "An adjacent role, kept so nothing is missed");
+  if (isAway(r)) tag("relocation", "warn", r.locationNote);
+  if (r.suggest) tag("dismiss?", "quiet", "Suggested dismissal: " + r.suggest.why);
+  const dd = deadlineDays(r);
+  if (dd != null && dd >= 0 && dd <= 10) tag(dd === 0 ? "closes today" : "closes in " + dd + "d", "warn");
+  if (/confirm/.test(r.locationNote || "")) tag("eligibility?", "warn", "Remote, but the advert does not say Czechia is eligible");
+  if (/Czech advert|written in Czech|Czech title/.test(r.languageNote || "")) tag("Czech advert", "warn", r.languageNote);
+  if (health(r) && health(r).aiInterview) tag("AI interview", "warn");
+  if (r.rescued) tag("rescued");
+  head.append(cb, star, sc, mid, tags);
+  head.onclick = () => { rvOpen = rvOpen === r.key ? null : r.key; rvCur = i; rvAsk = null; renderReview(); };
+  head.onmouseenter = () => { if (rvOpen !== r.key) showPeek(r, head); };
+  head.onmouseleave = hidePeek;
+  card.append(head);
+  if (rvAsk && rvAsk.keys.length === 1 && rvAsk.keys[0] === r.key) card.append(reasonStrip([r.key]));
+  if (rvOpen === r.key) card.append(candBody(r));
+  return card;
+}
+
+// ----- the hover summary: enough to dismiss without opening
+let peekTimer = null;
+function factRows(r) {
+  const h = health(r) || {}, f = r.facts || {}, fc = r.focus || {};
+  const src = sourceBits(r);
+  return [
+    ["Employer", r.company || "not parsed"],
+    ["Where", [r.detailLocation || r.location, r.locationNote].filter(Boolean).join(" — ").slice(0, 150)],
+    ["Language", r.languageNote],
+    ["Level", r.seniorityNote || (r.badges && r.badges.length ? r.badges.join(", ") : "not stated")],
+    ["Posted", r.ageDays != null ? r.ageDays + " days ago" : (h.ageDays != null ? h.ageDays + " days ago (employer's date)" : "no date")],
+    ["Deadline", (r.deadline || h.deadline) ? fmtDate(r.deadline || h.deadline) + (deadlineDays(r) != null ? " (" + (deadlineDays(r) < 0 ? "passed" : deadlineDays(r) + " days") + ")" : "") : ""],
+    ["Salary", f.salary], ["Experience", f.years], ["PhD", f.phd], ["Contract", f.contract], ["Applicants", f.applicants],
+    ["Focus", [fc.rlTitle || fc.rl >= 2 ? "RL / multi-agent / autonomy" : "", fc.predictive >= 3 ? "predictive modelling" : "",
+      fc.llm === "heavy" ? (fc.openDoor ? "LLM-heavy, open to general ML" : "LLM-heavy") : fc.llm === "some" ? "some LLM work" : ""].filter(Boolean).join("; ")],
+    ["Source", src.text + (src.cls === "warn" ? " — employer's posting not found" : "")],
+  ].filter(x => x[1]);
+}
+function showPeek(r, anchor) {
+  clearTimeout(peekTimer);
+  peekTimer = setTimeout(() => {
+    const p = $("rvPeek"); p.replaceChildren();
+    const h = health(r);
+    const dl = el("dl"); for (const [k, v] of factRows(r)) dl.append(el("dt", null, k), el("dd", null, v)); p.append(dl);
+    if (h) {
+      p.append(el("p", "label", "Still open? " + (h.level === "low" ? (h.confirmed ? "Looks live" : "Could not be verified") : h.level === "medium" ? "Uncertain" : "Probably stale") + " (" + h.risk + "% stale risk)"));
+      const ul = el("ul", "why"); for (const e of (h.evidence || []).slice(0, 3)) ul.append(el("li", e.points > 0 ? "bad" : e.points < 0 ? "ok" : "", e.text)); p.append(ul);
+    }
+    if (r.suggest) p.append(el("p", "peeksug", "Suggested dismissal: " + r.suggest.why + "."));
+    const why = ((r.rank || {}).why || []).slice(0, 3);
+    if (why.length) { p.append(el("p", "label", "Why it ranks " + r.score)); const ul = el("ul", "why"); for (const w of why) ul.append(el("li", null, w)); p.append(ul); }
+    if (r.description) p.append(el("p", "peektext", r.description.replace(/\s+/g, " ").slice(0, 300) + "…"));
+    const box = anchor.getBoundingClientRect();
+    p.hidden = false;
+    const w = Math.min(430, window.innerWidth - 24);
+    p.style.width = w + "px";
+    let left = Math.min(box.right - w, window.innerWidth - w - 12); left = Math.max(12, left);
+    let top = box.bottom + 6;
+    if (top + p.offsetHeight > window.innerHeight - 8) top = Math.max(8, box.top - p.offsetHeight - 6);
+    p.style.left = left + "px"; p.style.top = top + "px";
+  }, 380);
+}
+function hidePeek() { clearTimeout(peekTimer); const p = $("rvPeek"); if (p) p.hidden = true; }
+window.addEventListener("scroll", hidePeek, { passive: true });
+
+function candBody(r) {
+  const body = el("div", "cand-body");
+  const left = el("div");
+  const h = health(r);
+
+  // links first: this is what you came for
+  const links = el("div", "actions"); links.style.marginTop = "0";
+  const board = r.channelName || r.channel;
+  if (h && h.employerUrl) {
+    const a = el("a", "btn primary", "Open the employer's posting ↗"); a.href = h.employerUrl; a.target = "_blank"; a.rel = "noopener"; links.append(a);
+    const b = el("a", "btn", "Copy on " + board + " ↗"); b.href = r.url; b.target = "_blank"; b.rel = "noopener"; links.append(b);
+  } else {
+    const a = el("a", "btn primary", "Open on " + board + " ↗"); a.href = r.url; a.target = "_blank"; a.rel = "noopener"; links.append(a);
+    if (!isDirect(r)) {
+      const g = el("a", "btn", "Search for the employer's posting ↗"); g.target = "_blank"; g.rel = "noopener";
+      g.href = "https://www.google.com/search?q=" + encodeURIComponent('"' + (r.title || "") + '" ' + (r.company ? '"' + r.company + '" ' : "") + "careers");
+      g.title = "Opens a web search for this exact title at this employer";
+      links.append(g);
+    }
+  }
+  left.append(links);
+  left.append(el("p", "note", sourceBits(r).note));
+
+  left.append(el("p", "label", "Still open?"));
+  if (h) {
+    const head = el("p", "healthline");
+    head.append(riskPill(r), document.createTextNode(" " + (h.closed ? "Closed." : h.risk + "% estimated chance it is stale, expired or a ghost posting.")));
+    left.append(head);
+    const ul = el("ul", "why");
+    for (const e of (h.evidence || [])) ul.append(el("li", e.points > 0 ? "bad" : e.points < 0 ? "ok" : "", e.text));
+    left.append(ul);
+    const again = el("button", "btn small", "Re-check now"); again.type = "button"; again.onclick = () => runVerify([r.key]);
+    const when = el("span", "hint", " checked " + fmtWhen(h.checkedAt));
+    const line = el("p", null); line.append(again, when); left.append(line);
+  } else {
+    const again = el("button", "btn small", "Check now"); again.type = "button"; again.onclick = () => runVerify([r.key]);
+    const line = el("p", "note", "Not checked yet. "); line.append(again); left.append(line);
+  }
+
+  left.append(el("p", "label", "Why it ranks " + r.score));
+  const parts = el("div", "parts");
+  const rk = r.rank || { parts: {}, max: {}, why: [] };
+  for (const k of Object.keys(rk.parts)) {
+    const v = rk.parts[k], mx = rk.max[k] || 0;
+    if (!mx && !v) continue;
+    const row = el("div", "part" + (v < 0 ? " neg" : ""));
+    const bar = el("div", "bar"); const fill = el("i"); fill.style.width = Math.round(Math.abs(v) / (mx || 14) * 100) + "%"; bar.append(fill);
+    row.append(el("span", null, PART_LABEL[k] || k), bar, el("b", null, mx ? v + "/" + mx : String(v)));
+    parts.append(row);
+  }
+  left.append(parts);
+  if (rk.why && rk.why.length) { const ul = el("ul", "why"); for (const w of rk.why) ul.append(el("li", null, w)); left.append(ul); }
+
+  const dl = el("dl");
+  for (const [k, v] of factRows(r)) dl.append(el("dt", null, k), el("dd", null, v));
+  if (r.alsoAt && r.alsoAt.length) dl.append(el("dt", null, "Also posted"), el("dd", null, r.alsoAt.length + " more time" + (r.alsoAt.length === 1 ? "" : "s")));
+  left.append(dl);
+
+  const actions = el("div", "actions");
+  const pro = el("button", "btn primary", "Promote to pipeline"); pro.type = "button"; pro.onclick = () => rvAct("promote", [r.key]);
+  const dis = el("button", "btn danger", "Dismiss…"); dis.type = "button"; dis.onclick = () => { rvAsk = { keys: [r.key] }; renderReview(); };
+  actions.append(pro, dis);
+  left.append(actions);
+  const right = el("div"); right.style.minWidth = "0";
+  right.append(el("p", "label", "The advert"));
+  right.append(r.description ? el("div", "adtext", r.description) : el("p", "note", "The advert text was not read. Open the posting to see it."));
+  body.append(left, right);
+  return body;
+}
+
+async function rvAct(action, keys, reason) {
+  keys = [].concat(keys || []);
+  if (!keys.length) return;
+  const one = keys.length === 1 ? rv.queue.find(r => r.key === keys[0]) || rv.dropped.find(r => r.key === keys[0]) : null;
+  try {
+    const out = await post("review/" + action, { keys, reason: reason || "" });
+    const n = keys.length;
+    if (action === "promote") rvFlash(n === 1 ? (out.added && out.added.length ? "Promoted “" + ((one || {}).title || "") + "” to the pipeline as a Lead." : "Already in the pipeline.")
+      : "Promoted " + (out.added || []).length + " to the pipeline" + (out.already ? " (" + out.already + " were already there)." : "."));
+    if (action === "dismiss") rvFlash("Dismissed " + (n === 1 ? "“" + ((one || {}).title || "") + "”" : n + " postings") + (reason ? " as: " + reasonLabel(reason) : "") + ". They will not come back.",
+      { label: "Undo", fn: () => rvAct("restore", keys) });
+    if (action === "restore") rvFlash("Restored " + (n === 1 ? "it" : n + " postings") + " to the queue.");
+    if (action === "rescue") rvFlash("Moved into the queue.");
+    if (action === "dismiss" || action === "promote") { keys.forEach(k => rvSel.delete(k)); if (keys.includes(rvOpen)) rvOpen = null; rvAsk = null; }
+    await loadReview(true);
+  } catch (e) { rvFlash("Could not " + action + ": " + e.message, null, true); }
+}
+function rvFlash(msg, undo, isErr) {
+  const f = $("rvFlash"); f.replaceChildren(document.createTextNode(msg + " "));
+  f.className = isErr ? "note err" : "note";
+  if (undo) { const b = el("button", "btn small", undo.label); b.type = "button"; b.onclick = () => { f.textContent = ""; undo.fn(); }; f.append(b); }
+}
+
+function renderDropped() {
+  const all = rv.dropped || [];
+  $("rvDropSummary").textContent = "Filtered out by the rules (" + all.length + ")";
+  const stages = [...new Set(all.map(d => d.dropStage))].sort();
+  const sel = $("rvDropStage"), cur = rvDropStage;
+  sel.replaceChildren(opt("", "Every stage"), ...stages.map(s => { const o = el("option", null, s + " (" + all.filter(d => d.dropStage === s).length + ")"); o.value = s; return o; }));
+  sel.value = stages.includes(cur) ? cur : ""; rvDropStage = sel.value;
+  if (!$("rvDropFold").open) return;
+  const q = $("rvDropQ").value.trim().toLowerCase();
+  const rows = all.filter(d => (!rvDropStage || d.dropStage === rvDropStage) &&
+    (!q || [d.title, d.company, d.dropReason, d.channel].some(v => (v || "").toLowerCase().includes(q))));
+  const tb = $("rvDropRows"); tb.replaceChildren();
+  for (const d of rows.slice(0, 400)) {
+    const tr = el("tr");
+    const t = el("td"); const a = el("a", null, d.title || "(no title)"); a.href = d.url; a.target = "_blank"; a.rel = "noopener"; t.append(a);
+    if (d.company) t.append(el("div", "age", d.company));
+    const why = el("td", null, d.dropReason || ""); const st = el("td", "stage", d.dropStage + " · " + (d.channelName || d.channel));
+    const act = el("td"); const b = el("button", "btn small", "Rescue"); b.type = "button"; b.title = "Put this posting into the queue anyway";
+    b.onclick = () => rvAct("rescue", [d.key]); act.append(b);
+    tr.append(t, why, st, act); tb.append(tr);
+  }
+  $("rvDropNote").textContent = rows.length > 400 ? "Showing the first 400 of " + rows.length + ". Narrow it with the search box." :
+    rows.length + " posting" + (rows.length === 1 ? "" : "s") + ". If a good role is in this list, Rescue it, and consider fixing the rule in filters.py that dropped it.";
+}
+
+// run a sweep, or the still-open check, from the page
+async function runSweep(quick) {
+  try { await post("sweep/run", { quick }); } catch (e) { rvFlash("Could not start the sweep: " + e.message, null, true); return; }
+  pollSweep();
+}
+async function pollSweep() {
+  clearTimeout(rvPoll);
+  let st;
+  try { st = await (await fetch("./api/sweep/status")).json(); } catch (e) { return; }
+  const log = $("rvLog");
+  $("rvRunQuick").disabled = $("rvRunFull").disabled = st.running;
+  if (st.running) {
+    log.hidden = false; log.textContent = st.log || "starting…"; log.scrollTop = log.scrollHeight;
+    $("rvMeta").textContent = "Sweep running since " + fmtWhen(st.started) + "…";
+    rvPoll = setTimeout(pollSweep, 2500);
+  } else if (!log.hidden) {
+    log.textContent = st.log || "";
+    if (st.exitCode === 0) { log.hidden = true; rvFlash("Sweep finished."); }
+    else rvFlash("The sweep stopped with an error; the log above shows where.", null, true);
+    loadReview();
+  }
+}
+async function runVerify(keys) {
+  try { await post("verify", { keys: keys || [] }); } catch (e) { rvFlash("A check is already running, or could not start: " + e.message, null, true); return; }
+  rvFlash("Checking " + (keys && keys.length ? keys.length + " posting" + (keys.length === 1 ? "" : "s") : "the whole queue") + "…");
+  pollVerify();
+}
+async function pollVerify() {
+  clearTimeout(rvVPoll);
+  let st;
+  try { st = await (await fetch("./api/verify/status")).json(); } catch (e) { return; }
+  const b = $("rvRecheck");
+  if (st.running) {
+    b.disabled = true; b.textContent = "Checking " + st.done + " / " + st.total + "…";
+    rvVPoll = setTimeout(pollVerify, 1500);
+  } else {
+    const was = b.disabled; b.disabled = false; b.textContent = "Re-check all";
+    if (was) { rvFlash(st.error ? "The check stopped: " + st.error : "Checked " + st.total + " posting" + (st.total === 1 ? "" : "s") + ".", null, !!st.error); loadReview(true); }
+  }
+}
+
+// keyboard: j/k move, space select, Enter expand, s star, p promote, x dismiss (then 1-9 for the reason), o open, a select all, Esc
+document.addEventListener("keydown", (e) => {
+  if (tab !== "review" || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName || "")) && e.target.type !== "checkbox") return;
+  const list = rvVisible(); if (!list.length) return;
+  const r = list[rvCur];
+  const k = e.key.toLowerCase();
+  if (rvAsk) {                                   // the reason strip is showing
+    const i = "123456789".indexOf(k);
+    if (i >= 0 && rv.reasons[i]) { e.preventDefault(); return void rvAct("dismiss", rvAsk.keys, rv.reasons[i].id); }
+    if (k === "enter" || k === "x") { e.preventDefault(); return void rvAct("dismiss", rvAsk.keys, ""); }
+    if (k === "escape") { e.preventDefault(); rvAsk = null; return void renderReview(); }
+    return;
+  }
+  const target = rvSel.size ? [...rvSel] : [r.key];
+  if (k === "j" || k === "arrowdown") { rvCur = Math.min(list.length - 1, rvCur + 1); if (rvOpen) rvOpen = list[rvCur].key; }
+  else if (k === "k" || k === "arrowup") { rvCur = Math.max(0, rvCur - 1); if (rvOpen) rvOpen = list[rvCur].key; }
+  else if (k === "enter") rvOpen = rvOpen === r.key ? null : r.key;
+  else if (k === " ") { if (rvSel.has(r.key)) rvSel.delete(r.key); else rvSel.add(r.key); }
+  else if (k === "a") { const all = list.every(x => rvSel.has(x.key)); list.forEach(x => all ? rvSel.delete(x.key) : rvSel.add(x.key)); }
+  else if (k === "escape") { rvSel.clear(); rvOpen = null; }
+  else if (k === "s") return void rvAct(r.starred && !rvSel.size ? "unstar" : "star", target);
+  else if (k === "x") rvAsk = { keys: target };
+  else if (k === "p") return void rvAct("promote", target);
+  else if (k === "o") return void window.open(bestLink(r), "_blank", "noopener");
+  else return;
+  e.preventDefault(); renderReview();
+  const cur = document.querySelector(".cand.cur"); if (cur) cur.scrollIntoView({ block: "nearest" });
+});
+
+// ---------- Sweeps tab: what each channel gave, what you did with it, and why ----------
+const SEGS = [["kept", "kept"], ["role", "not a target role"], ["seniority", "senior / junior"], ["field", "research in another field"], ["location", "location"],
+  ["language", "Czech required or Czech-only"], ["closed", "found closed"], ["pipeline", "already in pipeline"], ["duplicate", "duplicates"], ["dismissed", "dismissed earlier"]];
+const SEG_COLOR = { kept: "#2a9d5c", role: "#9aa5a1", seniority: "#c9973a", field: "#8a7f56", location: "#5b8fc7", language: "#a06cc4", closed: "#444d4a", pipeline: "#6b7a76", duplicate: "#c3cbc8", dismissed: "#c0605a" };
+
+function renderSweeps() {
+  const box = $("swBody"); box.replaceChildren();
+  if (!rv.sweep) { box.append(el("p", "empty", "No sweep has run yet.")); return; }
+  const f = rv.sweep.funnel || {}, names = {}, st = rv.stats || { byChannel: {}, byReason: {}, risk: {} };
+  for (const [ch, c] of Object.entries(st.byChannel || {})) names[ch] = c.name || ch;
+  for (const r of [...rv.queue, ...rv.dropped]) names[r.channel] = r.channelName || names[r.channel] || r.channel;
+  const tot = {}; for (const c of Object.values(f)) for (const [k, v] of Object.entries(c)) tot[k] = (tot[k] || 0) + v;
+
+  const stats = el("div", "statgrid");
+  const stat = (n, label) => { const s = el("div", "stat"); s.append(el("b", null, String(n)), el("span", null, label)); stats.append(s); };
+  stat(tot.collected || 0, "postings collected");
+  stat(tot.kept || 0, "passed every rule");
+  stat(tot.closed || 0, "found closed and removed");
+  stat(rv.queue.filter(r => r.health && r.health.employerUrl).length, "with the employer's own link");
+  stat((rv.counts || {}).promoted || 0, "promoted so far");
+  stat((rv.counts || {}).dismissed || 0, "dismissed so far");
+  box.append(stats);
+
+  // channel health
+  const p0 = el("div", "panel");
+  p0.append(el("h2", null, "Channel health"));
+  p0.append(el("p", "note", "What each channel gave in the last sweep and what you did with its postings over time. Yield is the share of the postings you decided on that you promoted. A channel that collects nothing is broken; one you never promote from is costing you reading time."));
+  const tb = el("table", "chtable"); const hd = el("tr");
+  for (const h of ["Channel", "Collected", "Passed", "Promoted", "Dismissed", "Yield", "Time", ""]) hd.append(el("th", null, h));
+  tb.append(hd);
+  const chans = Object.keys({ ...f, ...(st.byChannel || {}) }).filter(c => c !== "?");
+  chans.sort((a, b) => ((st.byChannel[b] || {}).promoted || 0) - ((st.byChannel[a] || {}).promoted || 0) || ((f[b] || {}).kept || 0) - ((f[a] || {}).kept || 0));
+  for (const ch of chans) {
+    const c = f[ch] || {}, s = st.byChannel[ch] || { promoted: 0, dismissed: 0, reasons: {} };
+    const decided = s.promoted + s.dismissed, t = (rv.sweep.timing || {})[ch];
+    const top = Object.entries(s.reasons || {}).filter(x => x[0] !== "none").sort((a, b) => b[1] - a[1])[0];
+    let flag = "", cls = "";
+    if (ch in f && !(c.collected > 0)) { flag = "collected nothing — broken, run it with --debug"; cls = "err"; }
+    else if (decided >= 6 && !s.promoted) { flag = "nothing promoted out of " + decided + (top ? " (mostly: " + reasonLabel(top[0]).toLowerCase() + ")" : ""); cls = "warn"; }
+    else if (t > 120) { flag = "slow"; }
+    else if (top && top[1] >= 3) flag = "mostly dismissed as: " + reasonLabel(top[0]).toLowerCase();
+    const tr = el("tr");
+    tr.append(el("td", null, names[ch] || ch), el("td", "num", ch in f ? String(c.collected || 0) : "–"), el("td", "num", ch in f ? String(c.kept || 0) : "–"),
+      el("td", "num", String(s.promoted)), el("td", "num", String(s.dismissed)), el("td", "num", decided ? Math.round(s.promoted / decided * 100) + "%" : "–"),
+      el("td", "num", t != null ? fmtDur(t) : "–"), el("td", "flag " + cls, flag));
+    tb.append(tr);
+  }
+  const wrap = el("div", "tablebox"); wrap.style.border = "none"; wrap.append(tb); p0.append(wrap);
+  box.append(p0);
+
+  const p1 = el("div", "panel");
+  p1.append(el("h2", null, "Where postings went, by channel"));
+  p1.append(el("p", "note", "Each bar is everything a channel returned in the sweep of " + fmtWhen(rv.sweep.sweptAt) + ". Green reached the queue; the rest shows which rule removed it."));
+  const fn = el("div", "funnel");
+  for (const ch of Object.keys(f).sort((a, b) => (f[b].kept || 0) - (f[a].kept || 0) || (f[b].collected || 0) - (f[a].collected || 0))) {
+    const c = f[ch], total = c.collected || 0;
+    const row = el("div", "frow");
+    row.append(el("span", null, names[ch] || ch));
+    const bar = el("div", "stack-bar");
+    for (const [k, label] of SEGS) {
+      const n = c[k] || 0; if (n <= 0 || !total) continue;
+      const seg = el("i"); seg.style.background = SEG_COLOR[k]; seg.style.flex = n + " 1 0"; seg.title = n + " " + label; bar.append(seg);
+    }
+    row.append(bar);
+    row.append(el("span", "fnum", (c.kept || 0) + " of " + total));
+    fn.append(row);
+  }
+  p1.append(fn);
+  const lg = el("div", "legend");
+  for (const [k, label] of SEGS) { if (!(tot[k] > 0)) continue; const s = el("span", null, label + " " + tot[k]); s.style.setProperty("--c", SEG_COLOR[k]); lg.append(s); }
+  p1.append(lg);
+  box.append(p1);
+
+  // why you dismiss
+  const p2 = el("div", "panel");
+  p2.append(el("h2", null, "Why you dismiss"));
+  const br = st.byReason || {};
+  const withReason = Object.entries(br).filter(x => x[0] !== "none").reduce((a, x) => a + x[1], 0);
+  if (!withReason) p2.append(el("p", "note", "Give a reason when you dismiss (x, then a number) and this fills in. It shows which rules to tighten: many “LLM-focused” means the LLM penalty is too soft, many “stale” means the staleness check is missing them." + (br.none ? " So far " + br.none + " dismissed without a reason." : "")));
+  else {
+    const holder = el("div", "bars"); holder.id = "swWhy"; p2.append(holder); box.append(p2);
+    bars("swWhy", Object.fromEntries(Object.entries(br).map(([k, v]) => [reasonLabel(k), v])));
+  }
+  if (!withReason) box.append(p2);
+
+  // is the staleness estimate any good
+  const p3 = el("div", "panel");
+  p3.append(el("h2", null, "Is the staleness estimate any good?"));
+  const rs = st.risk || {}, a = rs.stale || {}, b = rs.promoted || {};
+  if ((a.n || 0) < 5 || (b.n || 0) < 5) p3.append(el("p", "note", "Not enough decisions yet (" + (a.n || 0) + " dismissed as stale or ghost, " + (b.n || 0) + " promoted, since the check was added; it needs five of each). After that, this compares the stale risk the app had given each group. If the estimate works, the first number is clearly higher than the second."));
+  else p3.append(el("p", "note", "Average stale risk the app gave to postings you dismissed as stale or ghost: " + (a.avg == null ? "–" : a.avg + "%") + " (" + (a.n || 0) + "). To postings you promoted: " + (b.avg == null ? "–" : b.avg + "%") + " (" + (b.n || 0) + "). " +
+    ((a.avg != null && b.avg != null) ? (a.avg - b.avg >= 15 ? "The estimate is separating them." : "They are too close: the weights in verify.py need tuning.") : "")));
+  box.append(p3);
+
+  const p4 = el("div", "panel");
+  p4.append(el("h2", null, "Recently dismissed"));
+  const rd = rv.recentDismissed || [];
+  if (!rd.length) p4.append(el("p", "note", "Nothing dismissed yet."));
+  else {
+    const t2 = el("table", "droptable");
+    for (const d of rd.slice(0, 25)) {
+      const tr = el("tr");
+      const t = el("td", null, d.title || d.key); if (d.company) t.append(el("div", "age", d.company + (d.channelName ? " · " + d.channelName : "")));
+      const b2 = el("button", "btn small", "Restore"); b2.type = "button"; b2.onclick = async () => { await rvAct("restore", [d.key]); };
+      const act = el("td"); act.append(b2);
+      tr.append(t, el("td", "stage", d.reason ? reasonLabel(d.reason) : "no reason"), el("td", "stage", fmtWhen(d.at)), act);
+      t2.append(tr);
+    }
+    p4.append(t2);
+  }
+  box.append(p4);
+
+  const p5 = el("div", "panel");
+  p5.append(el("h2", null, "Sweep history"));
+  const hs = (rv.history || []).filter(h => !h.partial).slice(-24);
+  if (hs.length < 2) p5.append(el("p", "note", "After a few full sweeps this shows how many postings passed the rules each time."));
+  else {
+    p5.append(el("p", "note", "Postings that passed every rule in each full sweep; paler bars were quick sweeps."));
+    const mx = Math.max(1, ...hs.map(h => h.kept || 0));
+    const hb = el("div", "hist");
+    for (const h of hs) { const b2 = el("div", h.quick ? "q" : ""); b2.style.height = Math.max(3, Math.round((h.kept || 0) / mx * 100)) + "%"; b2.title = fmtWhen(h.sweptAt) + ": " + h.kept + " passed, " + (h.new || 0) + " new, " + h.dropped + " filtered out"; hb.append(b2); }
+    p5.append(hb);
+  }
+  box.append(p5);
+}
+
+$("rvQ").addEventListener("input", () => { rvCur = 0; renderReview(); });
+$("rvChannel").addEventListener("change", (e) => { rvChannel = e.target.value; rvCur = 0; renderReview(); });
+$("rvSort").addEventListener("change", (e) => { rvSort = e.target.value; rvCur = 0; renderReview(); });
+$("rvDropStage").addEventListener("change", (e) => { rvDropStage = e.target.value; renderDropped(); });
+$("rvDropQ").addEventListener("input", renderDropped);
+$("rvDropFold").addEventListener("toggle", renderDropped);
+$("rvRunQuick").onclick = () => runSweep(true);
+$("rvRunFull").onclick = () => runSweep(false);
+$("rvRecheck").onclick = () => runVerify([]);
+loadReview(); pollSweep(); pollVerify();
+
+// ---------- channels (from data/channels.json) ----------
+const FETCH_LABEL = {
+  ok: ["ok", "plain HTTP works"],
+  js_required: ["js", "listings need a real browser"],
+  bot_blocked: ["blocked", "refuses automated clients"],
+  robots_disallowed: ["robots", "disallowed by robots.txt"],
+  moved: ["moved", "site has moved or redirects away"],
+  unknown: ["?", "not tested"],
+};
+async function loadChannels() {
+  const box = $("channelPanels");
+  let cfg;
+  try {
+    const res = await fetch("./data/channels.json");
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    cfg = await res.json();
+  } catch (e) {
+    const panel = el("div", "panel");
+    panel.append(el("p", "note err", "Could not read data/channels.json (" + e.message + ")."));
+    box.replaceChildren(panel);
+    return;
+  }
+  const panels = [];
+  for (const g of (cfg.groups || [])) {
+    const panel = el("div", "panel");
+    panel.append(el("h2", null, g.name || "Channels"));
+    if (g.note) panel.append(el("p", "note", g.note));
+    const chan = el("div", "chan");
+    for (const c of (g.channels || [])) {
+      const row = el("div", "chan-row");
+      const left = el("div");
+      const a = el("a", null, c.name || c.id);
+      a.href = c.url; a.target = "_blank"; a.rel = "noopener";
+      left.append(a);
+      const f = FETCH_LABEL[(c.fetch && c.fetch.status) || "unknown"] || FETCH_LABEL.unknown;
+      left.append(el("div", "age", "fetch: " + f[0] + " — " + f[1]));
+      const right = el("div");
+      if (c.note) right.append(el("p", null, c.note));
+      if (c.fetch && c.fetch.obstacle) right.append(el("p", "age", c.fetch.obstacle));
+      row.append(left, right);
+      chan.append(row);
+    }
+    panel.append(chan);
+    panels.push(panel);
+  }
+  if (cfg.howTo) {
+    const panel = el("div", "panel");
+    panel.append(el("h2", null, "How to use these"));
+    for (const para of cfg.howTo) panel.append(el("p", "note", para));
+    panels.push(panel);
+  }
+  box.replaceChildren(...panels);
+}
+loadChannels();
+
+// ---------- form ----------
+function openForm(a) {
+  editingId = a ? a.id : null;
+  $("formTitle").textContent = a ? "Edit entry" : "New entry";
+  $("f-role").value = a?.role || ""; $("f-company").value = a?.company || "";
+  $("f-status").value = a?.status || "Lead";
+  $("f-applied").value = (a?.applied && a.applied.length === 10) ? a.applied : today();
+  $("f-deadline").value = (a?.deadline && a.deadline.length === 10) ? a.deadline : "";
+  $("f-area").value = a?.area || ""; $("f-fit").value = a?.fit || "";
+  $("f-companyType").value = a?.companyType || ""; $("f-level").value = a?.level || "";
+  $("f-source").value = a?.source || ""; $("f-location").value = a?.location || "";
+  $("f-link").value = a?.link || ""; $("f-contact").value = a?.contact || "";
+  $("f-notes").value = a?.notes || ""; $("f-ad").value = a?.adText || "";
+  $("formErr").hidden = true; $("form").hidden = false;
+  setTab("pipeline"); $("f-role").focus(); $("form").scrollIntoView({ block: "nearest" });
+}
+$("addBtn").onclick = () => openForm(null);
+$("cancelBtn").onclick = () => { $("form").hidden = true; editingId = null; };
+$("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!col) { $("formErr").textContent = "Saving is not available in this view."; $("formErr").hidden = false; return; }
+  const rec = {
+    role: $("f-role").value.trim(), company: $("f-company").value.trim(), applied: $("f-applied").value,
+    deadline: $("f-deadline").value,
+    area: $("f-area").value.trim(), status: $("f-status").value, fit: $("f-fit").value,
+    companyType: $("f-companyType").value, level: $("f-level").value, source: $("f-source").value.trim(),
+    location: $("f-location").value.trim(), link: $("f-link").value.trim(), contact: $("f-contact").value.trim(),
+    notes: $("f-notes").value.trim(), adText: $("f-ad").value, updated: new Date().toISOString()
+  };
+  if (editingId) {
+    // set() replaces the whole entry, so carry over what the form does not show
+    const prev = apps.find(a => a.id === editingId) || {};
+    for (const k of ["starred", "triage", "created"]) if (prev[k] != null) rec[k] = prev[k];
+  }
+  $("saveBtn").disabled = true;
+  try {
+    if (editingId) { await col.doc(editingId).set(rec); openId = editingId; }
+    else { const ref = col.doc(); await ref.set({ ...rec, created: rec.updated }); openId = ref.id; }
+    $("form").hidden = true; editingId = null;
+  } catch (err) {
+    $("formErr").textContent = err && err.code === "quota_exceeded" ? "The log is full. Delete old entries to add more." : "Could not save: " + (err && err.message || err);
+    $("formErr").hidden = false;
+  } finally { $("saveBtn").disabled = false; }
+});
+$("q").addEventListener("input", render);
+$("areaFilter").addEventListener("change", render);
+$("sourceFilter").addEventListener("change", render);
+
+render();
+
+/* ------------------------------------------------------------------
+   LOCAL STORAGE ADAPTER
+   The app was first written against a hosted document store. This
+   build swaps in a REST client against serve.py, which keeps
+   everything in data/applications.json on disk.
+
+   The shim below implements just the slice of the Firestore-ish API
+   that the app above actually calls, so none of the rendering,
+   filtering or form code needed to change:
+
+     col.doc()            -> new ref with a generated id
+     col.doc(id).set(o)   -> replace a document
+     col.doc(id).update(o)-> shallow-merge fields
+     col.doc(id).delete()
+     col.onSnapshot(cb, errCb)
+
+   onSnapshot polls instead of streaming. That is deliberate: it means
+   a lead written by sweep.py appears in the open browser tab a second
+   or two later, without a reload.
+------------------------------------------------------------------ */
+const API = "./api/applications";
+const POLL_MS = 1500;
+
+function localCollection() {
+  let lastJson = null, failures = 0, cbs = null, errcb = null, timer = null;
+
+  const req = async (method, path, body) => {
+    const res = await fetch(API + (path || ""), {
+      method,
+      headers: body ? { "content-type": "application/json" } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (!res.ok) {
+      let detail = "";
+      try { detail = (await res.json()).error || ""; } catch (_) {}
+      const err = new Error(detail || (method + " " + res.status));
+      err.code = res.status === 507 ? "quota_exceeded" : "http_" + res.status;
+      throw err;
+    }
+    return res.status === 204 ? null : res.json();
+  };
+
+  const newId = () => "local-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+
+  const poll = async () => {
+    try {
+      const payload = await req("GET", "");
+      failures = 0;
+      const json = JSON.stringify(payload.applications || []);
+      if (json !== lastJson) {
+        lastJson = json;
+        const docs = (payload.applications || []).map(r => ({ id: r.id, data: () => r }));
+        if (cbs) cbs({ docs, metadata: { fromCache: false } });
+      }
+    } catch (e) {
+      if (++failures === 1 && errcb) errcb({ code: e.code || "unreachable", message: e.message });
+    } finally {
+      timer = setTimeout(poll, POLL_MS);
+    }
+  };
+
+  return {
+    doc(id) {
+      const docId = id || newId();
+      return {
+        id: docId,
+        set: (obj) => req("PUT", "/" + encodeURIComponent(docId), obj).then(() => poll()),
+        update: (obj) => req("PATCH", "/" + encodeURIComponent(docId), obj).then(() => poll()),
+        delete: () => req("DELETE", "/" + encodeURIComponent(docId)).then(() => poll()),
+      };
+    },
+    onSnapshot(cb, onErr) {
+      cbs = cb; errcb = onErr;
+      if (timer) clearTimeout(timer);
+      poll();
+      return () => { if (timer) clearTimeout(timer); };
+    },
+  };
+}
+
+(async () => {
+  col = localCollection();
+  db = true;
+  const timer = setTimeout(() => showFoot("No answer from serve.py yet. Start it with: python3 serve.py"), 8000);
+  col.onSnapshot((snap) => {
+    apps = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    ready = true;
+    clearTimeout(timer);
+    const applied = apps.filter(a => !["Lead", "Target"].includes(a.status || "")).length;
+    const leads = apps.length - applied;
+    showFoot(apps.length
+      ? applied + " application" + (applied === 1 ? "" : "s")
+        + (leads ? " and " + leads + " lead" + (leads === 1 ? "" : "s") : "")
+        + " logged, from data/applications.json. Click a row to see the saved ad."
+      : "");
+    if (openId && !apps.some(a => a.id === openId)) openId = null;
+    render();
+    if (tab === "insights") renderInsights();
+  }, (err) => {
+    clearTimeout(timer);
+    ready = true; render();
+    showFoot("Cannot reach serve.py (" + err.code + "). Start it with: python3 serve.py — then this page updates by itself.", true);
+  });
+})();
+</script>
+
+</body></html>

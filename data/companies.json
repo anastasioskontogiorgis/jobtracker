@@ -1,0 +1,600 @@
+{
+ "note": "Employers whose own job list the sweep reads directly (adapters/ats.py). ats: greenhouse | lever | lever-eu | ashby | workable | recruitee. 'verified' is the date the list answered with jobs; null means the board exists but could not be tested from the environment this was built in -- the sweep log says whether it answers. Add \"off\": true to skip one. To add an employer: open its careers page, see where a job link points, and add a line.",
+ "notOnThese": "Checked and not on a readable system: Pricefx (JobScore), Gen Digital and Booking.com (Workday), JetBrains, Seznam, Alza, Notino, Livesport, Zonky, Quantlane, RSJ, Qminers, Recombee, GoodAI, Blindspot, Rossum, Resistant AI, Productboard (board not answering), Mistral, Zalando, Revolut. Check these by hand.",
+ "companies": [
+  {
+   "name": "Rohlik Group",
+   "ats": "ashby",
+   "slug": "rohlik",
+   "tags": [
+    "prague"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Mews",
+   "ats": "greenhouse",
+   "slug": "mewssystems",
+   "tags": [
+    "prague"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Apify",
+   "ats": "ashby",
+   "slug": "apify",
+   "tags": [
+    "prague"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Ataccama",
+   "ats": "lever",
+   "slug": "ataccama",
+   "tags": [
+    "prague"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Deepnote",
+   "ats": "ashby",
+   "slug": "deepnote",
+   "tags": [
+    "prague"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Make",
+   "ats": "greenhouse",
+   "slug": "make",
+   "tags": [
+    "prague"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Keboola",
+   "ats": "lever",
+   "slug": "keboola",
+   "tags": [
+    "prague"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "GoodData",
+   "ats": "ashby",
+   "slug": "gooddata",
+   "tags": [
+    "prague"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Bloomreach",
+   "ats": "greenhouse",
+   "slug": "bloomreach",
+   "tags": [
+    "prague"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Emplifi",
+   "ats": "greenhouse",
+   "slug": "emplifi",
+   "tags": [
+    "prague"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "ShipMonk",
+   "ats": "greenhouse",
+   "slug": "shipmonk",
+   "tags": [
+    "prague"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Wargaming",
+   "ats": "greenhouse",
+   "slug": "wargamingen",
+   "tags": [
+    "prague"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "SentinelOne",
+   "ats": "greenhouse",
+   "slug": "sentinellabs",
+   "tags": [
+    "prague"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Pure Storage (Everpure)",
+   "ats": "greenhouse",
+   "slug": "purestorage",
+   "tags": [
+    "prague"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "STRV",
+   "ats": "recruitee",
+   "slug": "strv",
+   "tags": [
+    "prague"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Helsing",
+   "ats": "greenhouse",
+   "slug": "helsing",
+   "tags": [
+    "rl"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Isomorphic Labs",
+   "ats": "greenhouse",
+   "slug": "isomorphiclabs",
+   "tags": [
+    "research"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "PhysicsX",
+   "ats": "greenhouse",
+   "slug": "physicsx",
+   "tags": [
+    "research"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Wayve",
+   "ats": "ashby",
+   "slug": "wayve",
+   "tags": [
+    "rl"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Faculty AI",
+   "ats": "ashby",
+   "slug": "faculty",
+   "tags": [
+    "research"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "QuantCo",
+   "ats": "lever",
+   "slug": "quantco-",
+   "tags": [
+    "research"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "DeepL",
+   "ats": "ashby",
+   "slug": "deepl",
+   "tags": [
+    "research"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Aleph Alpha",
+   "ats": "ashby",
+   "slug": "alephalpha",
+   "tags": [
+    "research"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Oxa",
+   "ats": "ashby",
+   "slug": "oxa",
+   "tags": [
+    "rl"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Sereact",
+   "ats": "ashby",
+   "slug": "sereact",
+   "tags": [
+    "rl"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Proxima Fusion",
+   "ats": "ashby",
+   "slug": "proxima-fusion",
+   "tags": [
+    "research"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Cradle",
+   "ats": "ashby",
+   "slug": "cradlebio",
+   "tags": [
+    "research"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Owkin",
+   "ats": "ashby",
+   "slug": "owkin",
+   "tags": [
+    "research"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Nabla",
+   "ats": "ashby",
+   "slug": "nabla",
+   "tags": [
+    "research"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Synthesia",
+   "ats": "ashby",
+   "slug": "synthesia",
+   "tags": [
+    "research"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "ElevenLabs",
+   "ats": "ashby",
+   "slug": "elevenlabs",
+   "tags": [
+    "remote"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Speechmatics",
+   "ats": "greenhouse",
+   "slug": "speechmatics",
+   "tags": [
+    "research"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Toloka",
+   "ats": "greenhouse",
+   "slug": "toloka",
+   "tags": [
+    "remote"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Hugging Face",
+   "ats": "workable",
+   "slug": "huggingface",
+   "tags": [
+    "remote"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Skydio",
+   "ats": "ashby",
+   "slug": "skydio",
+   "tags": [
+    "rl"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Auterion",
+   "ats": "greenhouse",
+   "slug": "auterion",
+   "tags": [
+    "rl"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Anduril",
+   "ats": "greenhouse",
+   "slug": "andurilindustries",
+   "tags": [
+    "rl"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "1X Technologies",
+   "ats": "ashby",
+   "slug": "1x",
+   "tags": [
+    "rl"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Waabi",
+   "ats": "lever",
+   "slug": "waabi",
+   "tags": [
+    "rl"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Dexterity",
+   "ats": "lever",
+   "slug": "dexterity",
+   "tags": [
+    "rl"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Canonical",
+   "ats": "greenhouse",
+   "slug": "canonical",
+   "tags": [
+    "remote"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "GitLab",
+   "ats": "greenhouse",
+   "slug": "gitlab",
+   "tags": [
+    "remote"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Automattic",
+   "ats": "greenhouse",
+   "slug": "automatticcareers",
+   "tags": [
+    "remote"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Datadog",
+   "ats": "greenhouse",
+   "slug": "datadog",
+   "tags": [
+    "europe"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Elastic",
+   "ats": "greenhouse",
+   "slug": "elastic",
+   "tags": [
+    "remote"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Spotify",
+   "ats": "lever",
+   "slug": "spotify",
+   "tags": [
+    "europe"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Adyen",
+   "ats": "greenhouse",
+   "slug": "adyen",
+   "tags": [
+    "europe"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Trade Republic",
+   "ats": "greenhouse",
+   "slug": "traderepublicbank",
+   "tags": [
+    "europe"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "N26",
+   "ats": "greenhouse",
+   "slug": "n26",
+   "tags": [
+    "europe"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Monzo",
+   "ats": "greenhouse",
+   "slug": "monzo",
+   "tags": [
+    "europe"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Stripe",
+   "ats": "greenhouse",
+   "slug": "stripe",
+   "tags": [
+    "europe"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Celonis",
+   "ats": "greenhouse",
+   "slug": "celonis",
+   "tags": [
+    "europe"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Contentsquare",
+   "ats": "lever",
+   "slug": "contentsquare",
+   "tags": [
+    "europe"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Dataiku",
+   "ats": "greenhouse",
+   "slug": "dataiku",
+   "tags": [
+    "remote"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Wolt",
+   "ats": "greenhouse",
+   "slug": "wolt",
+   "tags": [
+    "europe"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "FlixBus",
+   "ats": "greenhouse",
+   "slug": "flix",
+   "tags": [
+    "europe"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Cabify",
+   "ats": "greenhouse",
+   "slug": "cabify",
+   "tags": [
+    "europe"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "FREE NOW",
+   "ats": "greenhouse",
+   "slug": "freenow",
+   "tags": [
+    "europe"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Jump Trading",
+   "ats": "greenhouse",
+   "slug": "jumptrading",
+   "tags": [
+    "quant"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Optiver",
+   "ats": "greenhouse",
+   "slug": "optiverus",
+   "tags": [
+    "quant"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "IMC",
+   "ats": "greenhouse",
+   "slug": "imc",
+   "tags": [
+    "quant"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Flow Traders",
+   "ats": "greenhouse",
+   "slug": "flowtraders",
+   "tags": [
+    "quant"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "XTX Markets",
+   "ats": "greenhouse",
+   "slug": "xtxmarketstechnologies",
+   "tags": [
+    "quant"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Squarepoint",
+   "ats": "greenhouse",
+   "slug": "squarepointcapital",
+   "tags": [
+    "quant"
+   ],
+   "verified": "2026-11-26"
+  },
+  {
+   "name": "Kiwi.com",
+   "ats": "lever-eu",
+   "slug": "kiwi",
+   "tags": [
+    "prague"
+   ],
+   "verified": null
+  },
+  {
+   "name": "InstaDeep",
+   "ats": "lever-eu",
+   "slug": "instadeep",
+   "tags": [
+    "rl"
+   ],
+   "verified": null
+  }
+ ]
+}

@@ -1,0 +1,841 @@
+{
+ "version": 2,
+ "checkedOn": "2026-11-26",
+ "note": "How each channel is read, verified 18-19 Nov 2026. Structured sources (a sitemap, a JSON API) are preferred over scraping a rendered listing: structure survives a redesign, CSS selectors do not.",
+ "groups": [
+  {
+   "name": "Employers' own boards",
+   "note": "Read first-hand from each employer's applicant-tracking system, so nothing here is stale or second-hand. The watchlist is data/companies.json; boards the staleness check identifies are added automatically.",
+   "channels": [
+    {
+     "id": "companies",
+     "name": "Employer boards (watchlist)",
+     "url": "https://job-boards.greenhouse.io/",
+     "kind": "direct",
+     "note": "About 65 employers in Prague and across Europe whose public job lists are read directly: Rohlik, Mews, Make, Apify, GoodData, Keboola, Bloomreach, Wargaming, plus RL / robotics / research employers (Helsing, Wayve, InstaDeep, Sereact, Isomorphic Labs...). Only jobs in Czechia or open to remote work are kept, except reinforcement-learning and multi-agent roles, which are shown wherever they are and flagged as needing relocation.",
+     "search": {
+      "urls": []
+     },
+     "filters": {
+      "keepElsewhere": [],
+      "keepElsewhereNote": "Optional: phrases (e.g. \"reinforcement learning\") whose roles are kept even when they are abroad, tagged Relocation, to see who hires in a niche field. Empty by default."
+     },
+     "fetch": {
+      "status": "ok",
+      "method": "api",
+      "adapter": "ats",
+      "obstacle": "Verified 26 Nov: Greenhouse, Lever, Ashby, Workable and Recruitee job-list endpoints and field names, one board at a time. Lever's EU host (Kiwi.com, InstaDeep) could not be reached from the environment this was built in -- the log says per board whether it answered."
+     }
+    }
+   ]
+  },
+  {
+   "name": "Czech boards",
+   "note": "Prague and hybrid-Prague roles. Most need a keyword and a location filter once you are there.",
+   "channels": [
+    {
+     "id": "startupjobs",
+     "name": "StartupJobs.cz",
+     "url": "https://www.startupjobs.cz/en/offers",
+     "note": "The main Czech startup board and the best single source. Read in full from its sitemap every sweep, so no search word can make it miss a posting: every live offer's title goes through the role filter, and the posting page of each survivor is read for employer, location and ad text.",
+     "search": {
+      "urls": [
+       "https://www.startupjobs.cz/sitemap/offers.xml"
+      ]
+     },
+     "fetch": {
+      "status": "ok",
+      "method": "sitemap",
+      "adapter": "sitemap",
+      "linkPattern": "/nabidka/\\d+/([^/?#]+)",
+      "obstacle": "Works: 382 live offers read on 19 Nov. Read in full from the sitemap, so no search word can make it miss a posting."
+     },
+     "filters": {
+      "assume": "cz"
+     },
+     "kind": "direct"
+    },
+    {
+     "id": "jobscz",
+     "name": "Jobs.cz (IT)",
+     "url": "https://www.jobs.cz/prace/",
+     "note": "The largest Czech board. Searched once per term in data/profile.json (English and Czech). Highest rate of Czech-only postings of any channel, so every survivor's ad is read before the language check decides.",
+     "search": {
+      "templates": [
+       {
+        "url": "https://www.jobs.cz/prace/?q%5B%5D={q}",
+        "terms": [
+         "core"
+        ],
+        "pages": 3
+       },
+       {
+        "url": "https://www.jobs.cz/prace/?q%5B%5D={q}",
+        "terms": [
+         "broad",
+         "cz"
+        ],
+        "pages": 2
+       }
+      ],
+      "pageSuffix": "&page={page}"
+     },
+     "fetch": {
+      "status": "ok",
+      "method": "search",
+      "adapter": "jobscz",
+      "obstacle": "26 Nov: Jobs.cz moved to a new front end (searches redirect to beta.jobs.cz, postings are /pd/<id> instead of /rpd/<id>/), so every search read as empty. The adapter now accepts both shapes. Not yet confirmed on the live site -- if the first three searches are empty again it stops and prints what the page was."
+     },
+     "filters": {
+      "assume": "cz"
+     },
+     "kind": "direct"
+    },
+    {
+     "id": "builtin",
+     "name": "Built In Czechia",
+     "url": "https://builtin.com/jobs/eu/czechia",
+     "note": "Tech and startup roles in English. Searched per term in the Prague data-analytics and dev-engineering categories. Remote postings show a location count rather than countries, so EU eligibility always needs confirming.",
+     "search": {
+      "templates": [
+       {
+        "url": "https://builtin.com/jobs/eu/czechia/prague/data-analytics/search/{slug}",
+        "terms": [
+         "core",
+         "broad"
+        ]
+       },
+       {
+        "url": "https://builtin.com/jobs/eu/czechia/prague/dev-engineering/search/{slug}",
+        "terms": [
+         "core"
+        ]
+       }
+      ]
+     },
+     "fetch": {
+      "status": "ok",
+      "method": "search",
+      "adapter": "builtin",
+      "obstacle": "Works. Most search terms match nothing in Prague, which is an answer rather than a fault; those are now counted in one line instead of diagnosed one by one."
+     },
+     "filters": {
+      "assume": "cz"
+     },
+     "kind": "aggregator"
+    },
+    {
+     "id": "cocuma",
+     "name": "Cocuma",
+     "url": "https://www.cocuma.cz/jobs/",
+     "note": "Czech startup and scale-up jobs, about 250 open roles. Read in full, page by page, like StartupJobs: small enough that nothing needs a search word.",
+     "search": {
+      "urls": [
+       "https://www.cocuma.cz/jobs/"
+      ],
+      "pageTemplate": "https://www.cocuma.cz/jobs/page/{n}/",
+      "pages": 14
+     },
+     "filters": {
+      "assume": "cz"
+     },
+     "fetch": {
+      "status": "ok",
+      "method": "listing",
+      "adapter": "listing",
+      "linkPattern": "cocuma\\.cz/(job/[^/]+/\\d+|s/[^/]+)/?$",
+      "delay": 0.5,
+      "obstacle": "Verified 19 Nov: listing pages are plain HTML, 24 cards a page, links /job/<slug>/<id>/, the job title in the link's title attribute. robots.txt closes only the search and city filters, which are not used."
+     },
+     "kind": "direct"
+    },
+    {
+     "id": "jobstack",
+     "name": "Jobstack.it",
+     "url": "https://www.jobstack.it/it-jobs",
+     "note": "Czech IT job board, about 460 roles with salaries shown. Its keyword search does not filter the list, so the whole board is read and filtered here.",
+     "search": {
+      "urls": [
+       "https://www.jobstack.it/it-jobs"
+      ],
+      "pageTemplate": "https://www.jobstack.it/it-jobs?page={n}",
+      "pages": 26
+     },
+     "filters": {
+      "assume": "cz"
+     },
+     "fetch": {
+      "status": "ok",
+      "method": "listing",
+      "adapter": "listing",
+      "linkPattern": "/it-job/[^/]+/[0-9a-f]{8,}",
+      "delay": 0.5,
+      "obstacle": "Verified 19 Nov: plain HTML, 20 cards a page, 23 pages, links /it-job/<category>/<id>. Card shows title, employer, city, salary and Hybrid/Remote. Mostly Czech-language adverts, so expect the language rule to remove many."
+     },
+     "kind": "direct"
+    },
+    {
+     "id": "researchjobs",
+     "name": "ResearchJobs.cz",
+     "url": "https://www.researchjobs.cz/pracovni-nabidky/?search_category=67",
+     "note": "Czech research positions: universities, Academy of Sciences institutes, research centres. Postdocs and researcher posts that never reach the commercial boards.",
+     "search": {
+      "urls": [
+       "https://www.researchjobs.cz/sitemap.xml"
+      ]
+     },
+     "filters": {
+      "assume": "cz"
+     },
+     "fetch": {
+      "status": "ok",
+      "method": "sitemap",
+      "adapter": "sitemap",
+      "linkPattern": "/job/([^/?#]+)/?$",
+      "delay": 5,
+      "obstacle": "Verified 19 Nov: the listing loads by script, but sitemap-1.xml lists every posting as /job/<slug>/ with a last-modified date. robots.txt asks for 5 seconds between requests, which the sweep honours, so this channel is slow by design."
+     },
+     "kind": "direct"
+    },
+    {
+     "id": "prgai",
+     "name": "prg.ai",
+     "url": "https://prg.ai/en/",
+     "note": "Prague AI community hub; has mapped roughly 130 Prague AI companies and its newsletter carries openings. Use it to build a target list for direct approaches rather than to apply.",
+     "search": {
+      "urls": [
+       "https://prg.ai/en/"
+      ]
+     },
+     "fetch": {
+      "status": "unknown",
+      "obstacle": "Not tested as a scrape target; it is a community site rather than a job board.",
+      "adapter": null
+     }
+    },
+    {
+     "id": "euraxess",
+     "name": "EURAXESS Czechia",
+     "url": "https://euraxess.ec.europa.eu/jobs/search",
+     "note": "Czech research positions, mostly academic (PhD and postdoc). Relevant for research roles; salaries well below industry.",
+     "search": {
+      "urls": [
+       "https://www.euraxess.cz/jobs/search"
+      ]
+     },
+     "fetch": {
+      "status": "robots_disallowed",
+      "adapter": null,
+      "obstacle": "Not swept: EURAXESS's robots.txt closes its job pages and every search URL to automated clients. Browse it by hand; Site-scoped web searches are a workable substitute."
+     }
+    },
+    {
+     "id": "welcometothejungle",
+     "name": "Welcome to the Jungle (CZ)",
+     "url": "https://www.welcometothejungle.com/en/jobs",
+     "note": "Carries Czech startup and scale-up roles with good company profiles.",
+     "search": {
+      "urls": [
+       "https://www.welcometothejungle.com/en/jobs?query=machine%20learning&refinementList%5Boffices.country_code%5D%5B%5D=CZ"
+      ]
+     },
+     "fetch": {
+      "status": "robots_disallowed",
+      "obstacle": "robots.txt disallows automated fetching. Left out of the automated sweep deliberately; browse by hand.",
+      "adapter": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "EU remote",
+   "note": "Fully remote roles with European eligibility. The recurring trap here is a posting that says 'remote' but means remote-US-only, or names a location count without naming countries.",
+   "channels": [
+    {
+     "id": "foorilla",
+     "name": "foorilla (was aijobs.net)",
+     "url": "https://foorilla.com/hiring/",
+     "note": "The AI/ML board that used to be ai-jobs.net. Read with a real browser from its default feed, scrolling to load more; every posting then goes through the same filters as any other channel.",
+     "search": {
+      "urls": [
+       "https://foorilla.com/hiring/"
+      ]
+     },
+     "filters": {},
+     "fetch": {
+      "status": "js_required",
+      "method": "browser",
+      "adapter": "foorilla",
+      "delay": 1.0,
+      "obstacle": "NOT CONFIRMED WORKING. The job rows are not links; the site is built with htmx, so the adapter now also reads rows that carry their address in an hx-get attribute. If it still collects nothing, the sweep log now prints the row shapes and a sample of their HTML -- send those lines."
+     },
+     "kind": "aggregator"
+    },
+    {
+     "id": "jobgether",
+     "name": "Jobgether",
+     "url": "https://jobgether.com/remote-jobs/europe/ai-and-machine-learning",
+     "note": "Remote AI and ML roles across Europe, already filtered.",
+     "search": {
+      "urls": [
+       "https://jobgether.com/remote-jobs/europe/ai-and-machine-learning"
+      ]
+     },
+     "fetch": {
+      "status": "robots_disallowed",
+      "obstacle": "robots.txt disallows automated fetching. Browse by hand.",
+      "adapter": null
+     }
+    },
+    {
+     "id": "workingnomads",
+     "name": "Working Nomads",
+     "url": "https://www.workingnomads.com/remote-machine-learning-jobs-europe",
+     "note": "Remote roles. Read from the public JSON API, which gives title, company and the eligibility scope as separate fields. Roles restricted to a country list without Czechia are dropped.",
+     "search": {
+      "urls": [
+       "https://www.workingnomads.com/api/exposed_jobs/"
+      ]
+     },
+     "fetch": {
+      "status": "ok",
+      "method": "api",
+      "adapter": "jsonapi",
+      "obstacle": "Works: 39 postings from the API on 19 Nov. The feed is the recent postings only."
+     },
+     "filters": {
+      "assume": "remote"
+     },
+     "api": {
+      "list": "",
+      "fields": {
+       "title": "title",
+       "company": "company_name",
+       "url": "url",
+       "location": "location",
+       "description": "description",
+       "date": "pub_date",
+       "tags": [
+        "category_name",
+        "tags"
+       ]
+      }
+     },
+     "kind": "aggregator"
+    },
+    {
+     "id": "justjoinit",
+     "name": "JustJoin.it",
+     "url": "https://justjoin.it/job-offers/all-locations/ai",
+     "note": "Central European tech board, mostly Poland. Only fully remote roles pass the location filter. Publishes salary ranges -- the best source here for calibrating pay.",
+     "search": {
+      "urls": [
+       "https://justjoin.it/job-offers/all-locations/ai",
+       "https://justjoin.it/job-offers/all-locations/ai?page=2",
+       "https://justjoin.it/job-offers/all-locations/data",
+       "https://justjoin.it/job-offers/all-locations/data?page=2"
+      ]
+     },
+     "fetch": {
+      "status": "ok",
+      "method": "search",
+      "adapter": "justjoinit",
+      "obstacle": "19 Nov: 149 offers found, 148 dropped with no title, because each card's link is an empty overlay. Titles now come from the card text and the URL slug, then from the posting page."
+     },
+     "filters": {
+      "requireRemote": true
+     },
+     "kind": "direct"
+    },
+    {
+     "id": "jobicy",
+     "name": "Jobicy",
+     "url": "https://jobicy.com/jobs",
+     "note": "Remote jobs with a Europe filter, from a public feed. Each record states which countries may apply.",
+     "search": {
+      "urls": [
+       "https://jobicy.com/api/v2/remote-jobs?count=50&geo=europe&industry=data-science"
+      ],
+      "templates": [
+       {
+        "url": "https://jobicy.com/api/v2/remote-jobs?count=50&geo=europe&tag={q}",
+        "terms": [
+         "api"
+        ]
+       }
+      ]
+     },
+     "filters": {
+      "assume": "remote"
+     },
+     "fetch": {
+      "status": "ok",
+      "method": "api",
+      "adapter": "jsonapi",
+      "obstacle": "Verified 19 Nov: public JSON; the tag filter is loose, so the role rules do the real filtering. Jobicy asks to be credited and linked, which the saved link does."
+     },
+     "api": {
+      "list": "jobs",
+      "fields": {
+       "title": "jobTitle",
+       "company": "companyName",
+       "url": "url",
+       "location": "jobGeo",
+       "description": [
+        "jobDescription",
+        "jobExcerpt"
+       ],
+       "date": "pubDate",
+       "level": "jobLevel",
+       "tags": "jobIndustry"
+      }
+     },
+     "kind": "aggregator"
+    },
+    {
+     "id": "himalayas",
+     "name": "Himalayas",
+     "url": "https://himalayas.app/jobs",
+     "note": "Large remote-jobs board. Searched per term with the country set to Czechia, so every hit is one a Czech resident may apply for.",
+     "search": {
+      "templates": [
+       {
+        "url": "https://himalayas.app/jobs/api/search?q={q}&country=CZ",
+        "terms": [
+         "api"
+        ],
+        "pages": 3
+       }
+      ],
+      "pageSuffix": "&page={page}"
+     },
+     "filters": {
+      "assume": "remote"
+     },
+     "fetch": {
+      "status": "ok",
+      "method": "api",
+      "adapter": "jsonapi",
+      "obstacle": "Verified 19 Nov: 157 results for 'machine learning' with country=CZ, 20 a page. The search is loose (a React role came first), so the role rules do the filtering."
+     },
+     "api": {
+      "list": "jobs",
+      "fields": {
+       "title": "title",
+       "company": "companyName",
+       "url": [
+        "applicationLink",
+        "guid"
+       ],
+       "location": "locationRestrictions",
+       "description": [
+        "description",
+        "excerpt"
+       ],
+       "date": "pubDate",
+       "level": "seniority",
+       "tags": "categories"
+      }
+     },
+     "kind": "aggregator"
+    },
+    {
+     "id": "remoteok",
+     "name": "Remote OK",
+     "url": "https://remoteok.com/remote-machine-learning-jobs",
+     "note": "Remote jobs by tag. Small yield, and the location field is often empty, so eligibility usually needs checking in the ad.",
+     "search": {
+      "templates": [
+       {
+        "url": "https://remoteok.com/api?tag={slug}",
+        "terms": [
+         "apitags"
+        ]
+       }
+      ]
+     },
+     "filters": {
+      "assume": "remote"
+     },
+     "fetch": {
+      "status": "ok",
+      "method": "api",
+      "adapter": "jsonapi",
+      "obstacle": "Verified 19 Nov: public JSON, first element is a legal notice. Remote OK asks for a link back and a mention as the source; the saved link and this note are that."
+     },
+     "api": {
+      "list": "",
+      "skipFirst": true,
+      "fields": {
+       "title": "position",
+       "company": "company",
+       "url": [
+        "url",
+        "apply_url"
+       ],
+       "location": "location",
+       "description": "description",
+       "date": "date",
+       "tags": "tags"
+      }
+     },
+     "kind": "aggregator"
+    },
+    {
+     "id": "hnhiring",
+     "name": "Hacker News: Who is hiring",
+     "url": "https://news.ycombinator.com/submitted?id=whoishiring",
+     "kind": "direct",
+     "note": "The monthly thread where hiring teams post their own adverts. A few hundred a month, strong on research-flavoured and remote roles. This month and last are searched for the phrases below.",
+     "search": {
+      "urls": [],
+      "queries": [
+       "machine learning",
+       "reinforcement learning",
+       "data scientist",
+       "research scientist",
+       "research engineer",
+       "robotics",
+       "applied scientist",
+       "quantitative",
+       "optimization",
+       "simulation"
+      ]
+     },
+     "filters": {},
+     "fetch": {
+      "status": "ok",
+      "method": "api",
+      "adapter": "hnhiring",
+      "obstacle": "Verified 26 Nov through the public Algolia HN API: 14 adverts mention machine learning this month, one of them ThreatMark (Brno / remote). Adverts are free text, so company, role and place are parsed from the first line and can be wrong -- the posting itself is one click away."
+     }
+    },
+    {
+     "id": "weworkremotely",
+     "name": "We Work Remotely",
+     "url": "https://weworkremotely.com/",
+     "kind": "aggregator",
+     "note": "Large remote board. Its whole feed is read and filtered here; there is no data or ML category feed.",
+     "search": {
+      "urls": [
+       "https://weworkremotely.com/remote-jobs.rss"
+      ]
+     },
+     "filters": {
+      "assume": "remote"
+     },
+     "rss": {
+      "titleSplit": ": ",
+      "location": [
+       "region",
+       "country",
+       "state"
+      ]
+     },
+     "fetch": {
+      "status": "ok",
+      "method": "rss",
+      "adapter": "rss",
+      "obstacle": "Verified 26 Nov: RSS, item title is 'Company: Role', with region and country fields. The site allows use of the feed and asks for links back, which the saved link is."
+     }
+    },
+    {
+     "id": "arbeitnow",
+     "name": "Arbeitnow",
+     "url": "https://www.arbeitnow.com/",
+     "kind": "aggregator",
+     "note": "European (mostly German) job board with a free public API. Only its remote roles are kept.",
+     "search": {
+      "urls": [
+       "https://www.arbeitnow.com/api/job-board-api?page=1",
+       "https://www.arbeitnow.com/api/job-board-api?page=2",
+       "https://www.arbeitnow.com/api/job-board-api?page=3"
+      ]
+     },
+     "filters": {
+      "requireRemote": true
+     },
+     "api": {
+      "list": "data",
+      "fields": {
+       "title": "title",
+       "company": "company_name",
+       "url": "url",
+       "location": "location",
+       "remote": "remote",
+       "description": "description",
+       "date": "created_at",
+       "tags": [
+        "tags",
+        "job_types"
+       ]
+      }
+     },
+     "fetch": {
+      "status": "ok",
+      "method": "api",
+      "adapter": "jsonapi",
+      "obstacle": "Verified 26 Nov: public JSON, about 100 records a page, no working search parameter, so three pages are read and filtered here. Asks for a link back."
+     }
+    },
+    {
+     "id": "fourdayweek",
+     "name": "4 Day Week",
+     "url": "https://4dayweek.io/",
+     "kind": "aggregator",
+     "note": "Jobs at companies with a four-day week. Small, with a clean public API that names the continent of each role.",
+     "search": {
+      "templates": [
+       {
+        "url": "https://4dayweek.io/api/v2/jobs?q={q}&limit=100",
+        "terms": [
+         "api"
+        ]
+       }
+      ]
+     },
+     "filters": {},
+     "api": {
+      "list": "data",
+      "fields": {
+       "title": "title",
+       "company": "company.name",
+       "url": "url",
+       "location": "locations",
+       "description": "description",
+       "date": "posted_at",
+       "level": "level",
+       "tags": [
+        "skills",
+        "role",
+        "category"
+       ]
+      }
+     },
+     "fetch": {
+      "status": "ok",
+      "method": "api",
+      "adapter": "jsonapi",
+      "obstacle": "Verified 26 Nov: free no-key API, 60 requests a minute, asks for a link back. The search is loose and ML yield is low."
+     }
+    },
+    {
+     "id": "nodesk",
+     "name": "NoDesk",
+     "url": "https://nodesk.co/remote-jobs/",
+     "kind": "aggregator",
+     "note": "Small remote board; the feed is its ten newest postings.",
+     "search": {
+      "urls": [
+       "https://nodesk.co/remote-jobs/index.xml"
+      ]
+     },
+     "filters": {
+      "assume": "remote"
+     },
+     "rss": {
+      "titleSplitAt": " at "
+     },
+     "fetch": {
+      "status": "ok",
+      "method": "rss",
+      "adapter": "rss",
+      "obstacle": "Verified 26 Nov: RSS, title is 'Role at Company', no location field. Marginal yield, costs one request."
+     }
+    }
+   ]
+  },
+  {
+   "name": "Direct approaches",
+   "note": "Dedicated multi-agent RL roles barely exist in Czechia. The closest industrial work is automotive and robotics perception, where a direct approach beats waiting for a posting. These are logged in the pipeline with status Target.",
+   "channels": [
+    {
+     "id": "valeo-ai",
+     "name": "Valeo AI",
+     "url": "https://www.valeo.com/en/valeo-ai/",
+     "note": "Self-driving perception, including validation against annotated driving data and self-supervised learning. Team mostly in Paris with a small Prague presence, so treat as speculative.",
+     "search": {
+      "urls": [
+       "https://www.valeo.com/en/valeo-ai/"
+      ]
+     },
+     "fetch": {
+      "status": "unknown",
+      "obstacle": "Careers pages change often; check by hand.",
+      "adapter": null
+     }
+    },
+    {
+     "id": "porsche-engineering",
+     "name": "Porsche Engineering Czechia",
+     "url": "https://porscheengineering.jobs.cz/",
+     "note": "Automotive engineering with software and data teams in Czechia.",
+     "search": {
+      "urls": [
+       "https://porscheengineering.jobs.cz/"
+      ]
+     },
+     "fetch": {
+      "status": "unknown",
+      "obstacle": "Hosted on the jobs.cz platform, which blocked plain HTTP; expect the same.",
+      "adapter": null
+     }
+    },
+    {
+     "id": "ctu-cyber",
+     "name": "CTU Department of Cybernetics",
+     "url": "https://cyber.felk.cvut.cz/",
+     "note": "Its Vision for Robotics and Autonomous Systems group works on automotive perception, partly co-sponsored by Valeo.",
+     "search": {
+      "urls": [
+       "https://cyber.felk.cvut.cz/"
+      ]
+     },
+     "fetch": {
+      "status": "unknown",
+      "obstacle": "Not a job board; check for openings by hand.",
+      "adapter": null
+     }
+    },
+    {
+     "id": "ciirc",
+     "name": "CIIRC CTU",
+     "url": "https://www.ciirc.cvut.cz/",
+     "note": "Czech Institute of Informatics, Robotics and Cybernetics; hosts several AI research groups in Prague.",
+     "search": {
+      "urls": [
+       "https://www.ciirc.cvut.cz/"
+      ]
+     },
+     "fetch": {
+      "status": "unknown",
+      "obstacle": "Not a job board.",
+      "adapter": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "Research and robotics",
+   "note": "European ML research posts and robotics roles. Postings abroad are kept and flagged 'would mean relocating' rather than dropped, so you can see who is hiring in your field; the Relocation chip in the queue hides or dismisses them in one go.",
+   "channels": [
+    {
+     "id": "ellis",
+     "name": "ELLIS jobs",
+     "url": "https://ellis.eu/jobs",
+     "kind": "direct",
+     "note": "The job board of the European Laboratory for Learning and Intelligent Systems: PhD, postdoc and faculty posts in ML across Europe, about 50 at a time.",
+     "search": {
+      "urls": [
+       "https://ellis.eu/jobs"
+      ],
+      "pageTemplate": "https://ellis.eu/jobs?page={n}",
+      "pages": 4
+     },
+     "filters": {
+      "assume": "abroad"
+     },
+     "fetch": {
+      "status": "ok",
+      "method": "listing",
+      "adapter": "listing",
+      "linkPattern": "ellis\\.eu/(research/)?jobs/[a-z0-9][^/?#]+/?$",
+      "delay": 1.0,
+      "obstacle": "Partly verified 26 Nov: the page is plain HTML with 16 posts a page and robots.txt allows it, but the exact link and page-number format could only be read through a summary. If it collects nothing, run it with --debug."
+     }
+    },
+    {
+     "id": "openrobotics",
+     "name": "Open Robotics jobs",
+     "url": "https://discourse.openrobotics.org/c/jobs/15",
+     "kind": "direct",
+     "note": "The jobs category of the ROS community forum: a handful of robotics and autonomy roles a month, many in Europe.",
+     "search": {
+      "urls": [
+       "https://discourse.openrobotics.org/c/jobs/15.json"
+      ]
+     },
+     "filters": {
+      "assume": "abroad"
+     },
+     "api": {
+      "list": "topic_list.topics",
+      "urlTemplate": "https://discourse.openrobotics.org/t/{slug}/{id}",
+      "skipIf": "pinned",
+      "fields": {
+       "title": "title",
+       "company": "",
+       "url": "slug",
+       "location": "",
+       "description": "excerpt",
+       "date": "created_at",
+       "tags": "tags"
+      }
+     },
+     "fetch": {
+      "status": "ok",
+      "method": "api",
+      "adapter": "jsonapi",
+      "obstacle": "Verified 26 Nov: Discourse JSON. Employer and place are only in the title, so each survivor's page is the place to check."
+     }
+    },
+    {
+     "id": "jobsacuk",
+     "name": "jobs.ac.uk (AI, Europe)",
+     "url": "https://www.jobs.ac.uk/feeds/subject-areas",
+     "note": "Academic jobs, with subject feeds for Computer Science and Artificial Intelligence and a Europe location feed. The feed addresses could not be read from the environment this was built in: open the page, copy the Artificial Intelligence feed link, and it can be added as an 'rss' channel in a minute.",
+     "search": {
+      "urls": [
+       "https://www.jobs.ac.uk/feeds/subject-areas"
+      ]
+     },
+     "fetch": {
+      "status": "unknown",
+      "adapter": null,
+      "obstacle": "Feed URLs not verified."
+     }
+    },
+    {
+     "id": "connectionists",
+     "name": "Connectionists mailing list",
+     "url": "https://mailman.srv.cs.cmu.edu/pipermail/connectionists/",
+     "note": "The long-running ML research list; about ten postdoc and research posts a month. Browse the month's subject index.",
+     "search": {
+      "urls": [
+       "https://mailman.srv.cs.cmu.edu/pipermail/connectionists/"
+      ]
+     },
+     "fetch": {
+      "status": "unknown",
+      "adapter": null,
+      "obstacle": "Its robots.txt could not be read, so it is not swept automatically."
+     }
+    },
+    {
+     "id": "rl-list",
+     "name": "RL and ML-news lists",
+     "url": "https://groups.google.com/g/rl-list",
+     "note": "Google Groups where robot-learning and RL postdocs are announced (KU Leuven, Freiburg, TU Darmstadt in November). No feed; subscribe by email.",
+     "search": {
+      "urls": [
+       "https://groups.google.com/g/rl-list",
+       "https://groups.google.com/g/ml-news"
+      ]
+     },
+     "fetch": {
+      "status": "unknown",
+      "adapter": null,
+      "obstacle": "No public feed."
+     }
+    }
+   ]
+  }
+ ],
+ "howTo": [
+  "Run a sweep from the Review tab (Run sweep) or with python3 sweep.py --all. Then review the queue in the Review tab: star what you want to come back to, dismiss what you do not want, promote what is worth pursuing into the pipeline.",
+  "A dismissed posting never comes back. Anything you neither dismiss nor promote stays in the queue, marked NEW only on the day it first appeared.",
+  "The Sweeps tab shows, per channel, how many postings were collected and where they were filtered out. If a channel collects nothing, run it alone with --debug: python3 sweep.py --channel <id> --debug.",
+  "Three kinds of channel are added by editing this file alone: a sitemap whose URL slugs are job titles (adapter 'sitemap'), a public JSON feed (adapter 'jsonapi'), and plain HTML listing pages (adapter 'listing'). See adapters/__init__.py.",
+  "Before applying, check on the employer's own site: a board listing can outlive the role, and a posting a board summarises as English-only can still require Czech."
+ ]
+}

@@ -1,0 +1,11 @@
+# personal data: your profile, your pipeline and everything a sweep writes
+data/profile.json
+data/applications.json
+data/backups/
+out/
+
+__pycache__/
+*.pyc
+*.tmp
+.pytest_cache/
+.DS_Store
